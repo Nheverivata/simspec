@@ -1,0 +1,124 @@
+{
+  "name": "SimSpec-1",
+  "ops": [
+    {
+      "name": "SimSpec-1",
+      "op": "model"
+    },
+    {
+      "geometry": {
+        "gaugeLength": 50.0,
+        "gaugeWidth": 6.0,
+        "kind": "dogbone",
+        "length": 115.0,
+        "thickness": 4.0,
+        "width": 25.0
+      },
+      "name": "Specimen",
+      "op": "part"
+    },
+    {
+      "bbox": {
+        "xMax": null,
+        "xMin": null,
+        "yMax": 25.0,
+        "yMin": -25.0,
+        "zMax": 0.0001,
+        "zMin": 0.0
+      },
+      "kind": "faces",
+      "name": "Bottom",
+      "op": "part_set"
+    },
+    {
+      "bbox": {
+        "xMax": null,
+        "xMin": null,
+        "yMax": 25.0,
+        "yMin": -25.0,
+        "zMax": 4.0,
+        "zMin": 3.9999
+      },
+      "kind": "faces",
+      "name": "Top",
+      "op": "part_set"
+    },
+    {
+      "density": 1.24e-09,
+      "elastic": {
+        "poissonRatio": 0.35,
+        "youngsModulus": 3500.0
+      },
+      "model": "isotropic_plastic",
+      "name": "PLA",
+      "op": "material",
+      "plastic": [
+        [
+          60.0,
+          0.0
+        ],
+        [
+          65.0,
+          0.01
+        ]
+      ]
+    },
+    {
+      "material": "PLA",
+      "name": "Section-1",
+      "op": "section"
+    },
+    {
+      "instance": "Specimen-1",
+      "op": "assembly",
+      "part": "Specimen"
+    },
+    {
+      "initialInc": 0.01,
+      "maxInc": 0.1,
+      "maxNumInc": 10000,
+      "minInc": 1e-08,
+      "name": "Step-1",
+      "nlgeom": true,
+      "op": "step",
+      "timePeriod": 1.0,
+      "type": "static_general"
+    },
+    {
+      "name": "BC-Bottom",
+      "op": "bc",
+      "region": "Bottom",
+      "step": "Initial",
+      "type": "encastre"
+    },
+    {
+      "name": "BC-Top",
+      "op": "bc",
+      "region": "Top",
+      "step": "Step-1",
+      "type": "displacement",
+      "u3": 5.0
+    },
+    {
+      "elementSize": 1.0,
+      "elementType": "C3D8R",
+      "hourglassControl": "enhanced",
+      "op": "mesh"
+    },
+    {
+      "energy": true,
+      "field": true,
+      "history": true,
+      "op": "output"
+    },
+    {
+      "cpus": 4,
+      "memoryPercent": 80,
+      "name": "SimSpec-1",
+      "op": "job"
+    }
+  ],
+  "warnings": [
+    "APPROX_DOGBONE_STEPPED"
+  ]
+}

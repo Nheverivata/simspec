@@ -66,6 +66,7 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 | `test_model_ops.py` | 通过（含混合单元 2 例） |
 | `test_kernel_cmd.py` | 通过 |
 | `test_job.py` | 11/11（五状态、进度、失败首行、中英渲染） |
+| `inp_snapshot.py` | 三场景 plan 快照一致 |
 | `test_config.py` | 8/8 |
 | `test_output.py` | 11/11 |
 | `test_installed_copy.py`（已安装副本自检） | 7/7 |

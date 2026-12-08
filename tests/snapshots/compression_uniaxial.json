@@ -1,0 +1,121 @@
+{
+  "name": "SimSpec-2",
+  "ops": [
+    {
+      "name": "SimSpec-2",
+      "op": "model"
+    },
+    {
+      "geometry": {
+        "diameter": 20.0,
+        "height": 30.0,
+        "kind": "cylinder"
+      },
+      "name": "Specimen",
+      "op": "part"
+    },
+    {
+      "bbox": {
+        "xMax": null,
+        "xMin": null,
+        "yMax": null,
+        "yMin": null,
+        "zMax": 0.0001,
+        "zMin": 0.0
+      },
+      "kind": "faces",
+      "name": "Bottom",
+      "op": "part_set"
+    },
+    {
+      "bbox": {
+        "xMax": null,
+        "xMin": null,
+        "yMax": null,
+        "yMin": null,
+        "zMax": 30.0,
+        "zMin": 29.9999
+      },
+      "kind": "faces",
+      "name": "Top",
+      "op": "part_set"
+    },
+    {
+      "density": 1.24e-09,
+      "elastic": {
+        "poissonRatio": 0.35,
+        "youngsModulus": 3500.0
+      },
+      "model": "isotropic_plastic",
+      "name": "PLA",
+      "op": "material",
+      "plastic": [
+        [
+          60.0,
+          0.0
+        ],
+        [
+          65.0,
+          0.01
+        ]
+      ]
+    },
+    {
+      "material": "PLA",
+      "name": "Section-1",
+      "op": "section"
+    },
+    {
+      "instance": "Specimen-1",
+      "op": "assembly",
+      "part": "Specimen"
+    },
+    {
+      "initialInc": 0.01,
+      "maxInc": 0.1,
+      "maxNumInc": 10000,
+      "minInc": 1e-08,
+      "name": "Step-1",
+      "nlgeom": true,
+      "op": "step",
+      "timePeriod": 1.0,
+      "type": "static_general"
+    },
+    {
+      "name": "BC-Bottom",
+      "op": "bc",
+      "region": "Bottom",
+      "step": "Initial",
+      "type": "encastre"
+    },
+    {
+      "name": "BC-Top",
+      "op": "bc",
+      "region": "Top",
+      "step": "Step-1",
+      "type": "displacement",
+      "u3": -3.0
+    },
+    {
+      "elementSize": 1.0,
+      "elementType": "C3D8R",
+      "hourglassControl": "enhanced",
+      "op": "mesh"
+    },
+    {
+      "energy": true,
+      "field": true,
+      "history": true,
+      "op": "output"
+    },
+    {
+      "cpus": 4,
+      "memoryPercent": 80,
+      "name": "SimSpec-2",
+      "op": "job"
+    }
+  ],
+  "warnings": [
+    "APPROX_PLATEN_FRICTION"
+  ]
+}

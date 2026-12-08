@@ -60,7 +60,7 @@
 - [ ] 真实 CAE GUI 点一次勾选（需用户配合开 CAE）
 - [x] job 提交（`submit=True`）与状态查询（`simspec_job.read_status/render_status` + 「查看作业状态…」菜单）
 - [ ] GUI 进度条 / 自动刷新 / 完成后弹窗提示 ODB；失败回滚与错误报告
-- [ ] `tests/inp_snapshot/`：inp 关键字快照回归（当前只做关键字存在性检查）
+- [x] `tests/inp_snapshot.py`：三场景 `build_plan` 快照回归（`tests/snapshots/`，`--update` 重建）
 
 验收：一条命令从 spec 生成可提交的 inp。→ **已达到**（headless 与 kernel 两条路径均通过）；GUI 内一键生成已接线，待在真实 CAE 里点一次。
 

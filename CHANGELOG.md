@@ -14,6 +14,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [S
 - 内核命令建模后自动记录最近作业，虚拟状态写入 `paths["status"]`。
 - `tests/test_job.py`（11 项文件状态单测）与 `tests/status_roundtrip_noGUI.py`
   （CAE 内建模→提交→轮询到完成的端到端回归）。
+- `tests/inp_snapshot.py` + `tests/snapshots/`：三场景 `build_plan` 快照回归，
+  防止后续改执行器时无意改变模型结构（`abaqus python tests\inp_snapshot.py --update` 重建）。
 
 ### Fixed
 
