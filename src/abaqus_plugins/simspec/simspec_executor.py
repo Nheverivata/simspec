@@ -30,8 +30,14 @@ class ExecutionError(Exception):
 
 
 def execute_plan(plan):
-    """Create the model described by ``plan``; returns a small result dict."""
+    """Create the model described by ``plan``; returns a small result dict.
+
+    Re-running a build in the same CAE session is supported: jobs that point
+    at this model are deleted first (Abaqus refuses to delete a model that a
+    job still references), then the model itself is recreated.
+    """
     model_name = plan.name
+    _discard_jobs(plan)
     if model_name in mdb.models:
         del mdb.models[model_name]
     model = mdb.Model(name=model_name)
@@ -271,7 +277,19 @@ def _create_output(model, step_name, op):
         del model.historyOutputRequests["H-Output-1"]
 
 
+def _discard_jobs(plan):
+    """Delete jobs left by an earlier build so names can be reused."""
+    for op in plan.ops:
+        if op.get("op") != "job":
+            continue
+        name = op.get("name")
+        if name and name in mdb.jobs:
+            del mdb.jobs[name]
+
+
 def _create_job(model, op):
+    if op["name"] in mdb.jobs:
+        del mdb.jobs[op["name"]]
     mdb.Job(name=op["name"], model=model.name, numCpus=op["cpus"],
             numDomains=op["cpus"], memory=op["memoryPercent"],
             memoryUnits=PERCENTAGE)

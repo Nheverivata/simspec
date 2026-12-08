@@ -73,6 +73,7 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 | `test_registration_stub.py` | 通过（含 build/submit 开关断言） |
 | `tests/run_cae_build.ps1`（CAE 内三场景 + kernel 通路） | 4/4 通过 |
 | `tests/status_roundtrip_noGUI.py`（CAE 内提交+轮询） | 通过（21 增量，COMPLETED，odb 存在） |
+| `tests/rebuild_noGUI.py`（CAE 内同会话构建两次） | 通过（模型重建、作业各一份） |
 
 ## 未完成 / 已知问题
 
@@ -115,6 +116,8 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 - 字段 id 只需**段内**唯一；`requiredIf`/`checks` 的字段路径是 `section.field`。
 - 测试里改 config 目录用 `simspec_config.set_app_dir(tmp)`，不要动真实 `%USERPROFILE%`。
 - 渲染器读回数字控件前先判 `None/""`，否则可选字段会 `float(None)` 崩。
+- 开发路径是 `src\abaqus_plugins\simspec\`（插件目录本身名叫 simspec）；noGUI 脚本的 `sys.path`
+  必须指到这一层，指成 `src\abaqus_plugins` 会因"空目录"报 `ModuleNotFoundError`（症状具有误导性）。
 - Windows 控制台代码页会把 UTF-8 中文显示成乱码；文件本身是 UTF-8，不影响落盘内容。
 
 ## 接力协议

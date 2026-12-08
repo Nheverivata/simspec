@@ -21,6 +21,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [S
 
 - `kernel_cmd` 提交作业前会恢复工作目录，导致 Abaqus 在仓库根目录而不是输出目录找 inp：
   现在提交在输出目录内完成（`mdb.jobs[name].submit()`），作业文件落在 `<输出目录>`。
+- 同一 CAE 会话内重复"生成模型"不再因旧作业引用模型或作业重名而失败：建模前先删除同名作业
+  再重建模型（`tests/rebuild_noGUI.py` 连续构建两次，模型/作业各一份）。
 
 ## [0.6.0] - 2026-12-09
 
