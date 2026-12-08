@@ -29,12 +29,19 @@ def main():
 
     sys.path.insert(0, PLUGIN_DIR)
     import simspec_fieldtypes  # noqa: F401
+    import simspec_catalog
     import simspec_schema
     import simspec_spec
     import simspec_prompt
     import simspec_output
 
     check("pure-Python modules import from the installed copy", True)
+    check("installed copy ships the three scenarios",
+          set(simspec_schema.list_schema_ids()) == {
+              "compression_uniaxial", "tensile_uniaxial", "three_point_bending"},
+          simspec_schema.list_schema_ids())
+    check("installed copy ships the material catalog",
+          simspec_catalog.get_entry("materials", "pla") is not None)
 
     # GUI modules need Abaqus/CAE; verify at least that they parse.
     gui_files = [

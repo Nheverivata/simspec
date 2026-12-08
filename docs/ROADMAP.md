@@ -35,13 +35,17 @@
 
 > 现状：`tensile_uniaxial.json` → 对话框自动渲染 7 个参数组；OK 生成四件套；非法 spec 在 `prompt.md`/`report.json` 中列出错误码与中文说明。
 
-## M2 首批业务
+## M2 首批业务（完成，GUI 增强项顺延）
 
-- [ ] catalog：PLA / TPU 材料条目（超弹性 + 塑性）
-- [ ] scenarios：`tensile_uniaxial`、`compression_uniaxial`、`three_point_bending`
-- [ ] 每个 scenario 的 prompt 模板与验收判据
-- [ ] 选 3–5 个 L1 模型（HP 硬化、Johnson-Cook、Mooney-Rivlin、Ogden、Prony）做样板
-- [ ] 生成 spec 的端到端演示（不含建模）
+- [x] catalog：PLA / TPU 材料条目（塑性 + Mooney 超弹性）
+- [x] catalog：L1 模型条目 `von_mises_plastic` / `mooney_rivlin` / `ogden`
+- [x] scenarios：`tensile_uniaxial`、`compression_uniaxial`、`three_point_bending`（`tools/build_schemas.py` 生成）
+- [x] 每个 scenario 一个菜单项、对话框标题/描述随场景双语
+- [x] 材料名不在目录中 → `SPEC_W_CATALOG` 警告；prompt 输出"目录候选"
+- [x] 生成 spec 的端到端演示（不含建模）
+- [ ] 对话框内场景下拉切换（顺延到 M3 后，GUI 增强）
+- [ ] 材料目录"一键套用"按钮（`apply_document` 已就绪，待 AFX 事件实测）
+- [ ] 表格字段可编辑控件
 
 验收：选场景 → 填表 → 出 spec/prompt，中英文各跑一次。
 

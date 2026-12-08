@@ -8,6 +8,7 @@ Both are derived from the spec only; neither calls Abaqus. This keeps the
 "one spec -> everything" contract and makes the output diffable in git.
 """
 
+import simspec_catalog as catalog
 import simspec_fieldtypes as fieldtypes
 import simspec_spec as spec_mod
 
@@ -18,6 +19,8 @@ _L10N = {
         "doc_title": "# 仿真规格说明：%s",
         "meta": "## 元信息",
         "params": "## 参数",
+        "catalog": "## 目录候选（%s · %s）",
+        "catalog_item": "- %s（%s）",
         "validation": "## 校验结果",
         "review": "## 审阅建议",
         "acceptance": "## 验收判据",
@@ -38,6 +41,8 @@ _L10N = {
         "doc_title": "# Simulation specification: %s",
         "meta": "## Metadata",
         "params": "## Parameters",
+        "catalog": "## Catalog candidates (%s · %s)",
+        "catalog_item": "- %s (%s)",
         "validation": "## Validation",
         "review": "## Review hints",
         "acceptance": "## Acceptance criteria",
@@ -134,6 +139,8 @@ def render_prompt(spec, schema, lang="zh"):
                 lines.extend(_table_block(field, value, lang))
                 lines.append("")
 
+    lines.extend(_catalog_block(schema, lang))
+
     lines.extend([text["validation"], ""])
     if report.issues:
         for issue in report.issues:
@@ -152,6 +159,29 @@ def render_prompt(spec, schema, lang="zh"):
     lines.extend(["- " + item for item in _acceptance(spec, schema, lang)])
     lines.append("")
     return "\n".join(lines)
+
+
+def _catalog_block(schema, lang):
+    """List catalog candidates for every catalog-linked field of the schema."""
+    text = _t(lang)
+    lines = []
+    for section, field in schema.fields():
+        kind = field.get("catalog")
+        if not kind:
+            continue
+        try:
+            candidates = catalog.entries(kind)
+        except catalog.CatalogError:
+            candidates = []
+        if not candidates:
+            continue
+        lines.extend([text["catalog"] % (section.title_for(lang),
+                                         field.label(lang)), ""])
+        for entry in candidates:
+            name = entry["name"].get(lang) or entry["name"].get("zh")
+            lines.append(text["catalog_item"] % (name, entry["id"]))
+        lines.append("")
+    return lines
 
 
 def _enum_label(field, value, lang):

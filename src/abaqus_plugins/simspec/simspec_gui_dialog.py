@@ -14,14 +14,16 @@ import simspec_i18n as i18n
 class SimSpecDialog(AFXDataDialog):
     def __init__(self, form):
         lang = i18n.get_language()
-        AFXDataDialog.__init__(self, form, i18n.tr("SimSpec — 仿真规格助手"),
+        schema = form.schema
+        AFXDataDialog.__init__(self, form,
+                               i18n.trf("SimSpec — %s", schema.title_for(lang)),
                                self.OK | self.CANCEL)
         self.renderer = renderer_mod.FormRenderer(form, lang)
-        schema = form.schema
         field_count = sum(len(section.fields) for section in schema.sections)
         AFXNote(self, i18n.trf(
             "参数由 schema 驱动（%s）：共 %d 个参数组、%d 个参数；改 JSON 即可增删字段。",
             schema.id, len(schema.sections), field_count))
+        AFXNote(self, schema.descriptionEn if lang == "en" else schema.description)
 
         content = FXHorizontalFrame(self, LAYOUT_FILL_X | LAYOUT_FILL_Y,
                                     0, 0, 0, 0, 0, 0, 0, 0)

@@ -1,0 +1,20 @@
+{
+  "id": "pla",
+  "kind": "material",
+  "tier": "L1",
+  "name": {"zh": "PLA 聚乳酸", "en": "PLA (polylactide)"},
+  "aliases": ["PLA", "Polylactic acid", "聚乳酸"],
+  "document": {
+    "material.model": "isotropic_plastic",
+    "material.density": 1.24e-9,
+    "material.youngsModulus": 3500.0,
+    "material.poissonRatio": 0.35,
+    "material.yieldStrength": 60.0,
+    "material.plasticTable": [[60.0, 0.0], [70.0, 0.02], [80.0, 0.05]]
+  },
+  "notes": {
+    "zh": "常温准静态参考值。FDM 打印件的强度与延性随成型方向变化，量产前需按实测替换。",
+    "en": "Room-temperature quasi-static reference. FDM parts are direction-dependent; replace with measured values before production."
+  },
+  "source": "typical FDM PLA datasheet"
+}

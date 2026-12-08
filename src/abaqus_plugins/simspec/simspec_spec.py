@@ -21,6 +21,7 @@ Messages carry both Chinese and English text; ``issue.render(lang)`` picks one.
 
 import copy
 
+import simspec_catalog as catalog
 import simspec_fieldtypes as fieldtypes
 
 __all__ = [
@@ -117,6 +118,10 @@ MESSAGES = {
     "SPEC_W_MAGNITUDE": (
         "数值量级可疑：{value} 不在常用区间 [{lo}, {hi}]",
         "Suspicious magnitude: {value} is outside the usual range [{lo}, {hi}]",
+    ),
+    "SPEC_W_CATALOG": (
+        "{value} 不在目录 {kind} 中（可选：{allowed}）",
+        "{value} is not in catalog {kind} (available: {allowed})",
     ),
 }
 
@@ -306,6 +311,21 @@ def _validate_section_body(section, body, report):
             continue
         for code, params in result.warnings:
             report.warning(code, path=path, **params)
+        catalog_kind = field.get("catalog")
+        if catalog_kind:
+            _check_catalog(catalog_kind, value, path, report)
+
+
+def _check_catalog(kind, value, path, report):
+    """Warn when a catalog-linked text value is not a known entry."""
+    try:
+        found = catalog.find(kind, value)
+        allowed = ", ".join(catalog.list_ids(kind))
+    except catalog.CatalogError:
+        return
+    if allowed and found is None:
+        report.warning("SPEC_W_CATALOG", path=path, value=value, kind=kind,
+                       allowed=allowed)
 
 
 def _is_required(field, body):

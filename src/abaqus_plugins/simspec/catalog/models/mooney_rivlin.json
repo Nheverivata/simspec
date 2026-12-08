@@ -1,0 +1,13 @@
+{
+  "id": "mooney_rivlin",
+  "kind": "model",
+  "tier": "L1",
+  "name": {"zh": "Mooney-Rivlin 超弹性", "en": "Mooney-Rivlin hyperelasticity"},
+  "aliases": ["hyperelastic_mooney", "MR"],
+  "schemaModels": ["hyperelastic_mooney"],
+  "notes": {
+    "zh": "双参数 C10/C01，近似不可压；参数应来自单轴拉伸试验拟合。",
+    "en": "Two-parameter C10/C01, nearly incompressible; fit from uniaxial tension data."
+  },
+  "source": "Abaqus Analysis User's Guide, Hyperelasticity"
+}

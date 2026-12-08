@@ -3,6 +3,25 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-12-09
+
+### Added
+
+- **M2 首批业务**：场景从 1 个扩到 3 个，加入材料/模型目录。
+- `catalog/materials/pla.json`、`tpu.json`，`catalog/models/von_mises_plastic.json`、`mooney_rivlin.json`、`ogden.json` — 条目含中英文名、别名、tier、dotted `document` 回填与来源。
+- `simspec_catalog.py` — 目录加载、按 id/别名/名称查找、`apply_document`（深拷贝合并）。
+- `generated/schemas/compression_uniaxial.json`、`three_point_bending.json`；`tensile_uniaxial` 增加 Mooney-Rivlin 与 `c10/c01`。
+- `tools/build_schemas.py` — 生成三份 schema 的作者工具（运行时不需要）。
+- 菜单注册改为"每场景一项"：`SimSpec — 单轴拉伸 / 单轴压缩 / 三点弯曲` + 设置。
+- `SPEC_W_CATALOG` 警告；prompt 新增"目录候选"段。
+- 测试：`test_catalog.py`（19 项）；`test_registration_stub.py` 覆盖三场景。
+
+### Changed
+
+- `simspec_meta.VERSION` → `0.3.0`；`SimSpecForm(owner, schema_id)` 支持多场景。
+- 对话框标题与说明随场景切换，中英双语。
+- 渲染器读回数字控件时容忍空值（可选字段不再崩溃）。
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

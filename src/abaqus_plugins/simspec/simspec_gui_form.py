@@ -22,9 +22,9 @@ DEFAULT_SCHEMA = "tensile_uniaxial"
 class SimSpecForm(AFXForm):
     """Entry form created once per CAE session by ``simspec_plugin``."""
 
-    def __init__(self, owner):
+    def __init__(self, owner, schema_id=DEFAULT_SCHEMA):
         AFXForm.__init__(self, owner)
-        self.schema = simspec_schema.load_schema(DEFAULT_SCHEMA)
+        self.schema = simspec_schema.load_schema(schema_id)
         self.spec = simspec_spec.default_spec(self.schema)
         self.spec_path = None
         self.dialog = None

@@ -1,0 +1,13 @@
+{
+  "id": "von_mises_plastic",
+  "kind": "model",
+  "tier": "L1",
+  "name": {"zh": "Von Mises 各向同性塑性", "en": "Von Mises isotropic plasticity"},
+  "aliases": ["isotropic_plastic", "Mises 塑性"],
+  "schemaModels": ["isotropic_plastic"],
+  "notes": {
+    "zh": "需要真应力-塑性应变表（塑性表），首行塑性应变必须为 0。",
+    "en": "Needs a true-stress/plastic-strain table; the first plastic strain must be 0."
+  },
+  "source": "Abaqus Analysis User's Guide, Plasticity"
+}

@@ -58,6 +58,8 @@ def _number_control(form, parent, field, value, lang, is_int):
 
     def get():
         raw = kw.getValue()
+        if raw is None or raw == "":
+            return None
         if is_int:
             return int(float(raw)) if isinstance(raw, str) else int(raw)
         return float(raw)

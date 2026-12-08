@@ -1,0 +1,13 @@
+{
+  "id": "ogden",
+  "kind": "model",
+  "tier": "L1",
+  "name": {"zh": "Ogden 超弹性", "en": "Ogden hyperelasticity"},
+  "aliases": ["Ogden", "hyperelastic_ogden"],
+  "schemaModels": ["hyperelastic_ogden"],
+  "notes": {
+    "zh": "一阶 Ogden（μ、α）适合中等应变；更大应变需二阶以上，参数需多点试验拟合。",
+    "en": "First-order Ogden (mu, alpha) fits moderate strain; higher orders need multi-test calibration."
+  },
+  "source": "Abaqus Analysis User's Guide, Hyperelasticity"
+}

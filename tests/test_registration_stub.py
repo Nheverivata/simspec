@@ -1,10 +1,10 @@
 """Registration + dialog test for the plug-in entry points, using stubbed GUI.
 
-This proves the entry point imports, registers both menu buttons with the
-expected arguments, that the schema-driven dialog builds, that pressing OK
-writes ``spec.json``, and that the kernel command names the kernel module and
-the spec path. It does **not** prove Abaqus discovers the plug-in directory --
-that needs one real CAE launch (see docs/PROGRESS.md).
+This proves the entry point imports, registers one menu button per scenario
+plus settings, that each schema-driven dialog builds, that pressing OK writes
+``spec.json``, and that the kernel command names the kernel module and the spec
+path. It does **not** prove Abaqus discovers the plug-in directory -- that needs
+one real CAE launch (see docs/PROGRESS.md).
 """
 
 import json
@@ -25,6 +25,7 @@ import abaqusGui  # noqa: E402  (the stub)
 import simspec_config  # noqa: E402
 import simspec_i18n  # noqa: E402
 import simspec_plugin  # noqa: E402
+import simspec_schema  # noqa: E402
 
 FAILURES = []
 
@@ -39,35 +40,46 @@ def check(name, condition, detail=""):
 
 def main():
     calls = abaqusGui.CALLS
-    check("two menu buttons registered", len(calls) == 2, len(calls))
-    if len(calls) < 2:
+    schema_ids = simspec_schema.list_schema_ids()
+    check("one menu button per scenario plus settings",
+          len(calls) == len(schema_ids) + 1, len(calls))
+    if len(calls) != len(schema_ids) + 1:
         return 1
 
-    main_kw, settings_kw = calls[0], calls[1]
-    check("main button text is SimSpec", main_kw.get("buttonText") == "SimSpec",
-          main_kw.get("buttonText"))
-    check("settings button is present", "设置" in settings_kw.get("buttonText"),
-          settings_kw.get("buttonText"))
-    for kw in (main_kw, settings_kw):
-        check("version propagated", bool(kw.get("version")), kw.get("version"))
-        check("applicable modules is a list",
+    schema_calls, settings_kw = calls[:-1], calls[-1]
+    forms = {}
+    for kw in schema_calls:
+        form = kw.get("object")
+        forms[form.schema.id] = form
+        check("button text names scenario %s" % form.schema.id,
+              form.schema.title in kw.get("buttonText", ""),
+              kw.get("buttonText"))
+        check("version propagated for %s" % form.schema.id,
+              bool(kw.get("version")), kw.get("version"))
+        check("applicable modules for %s" % form.schema.id,
               isinstance(kw.get("applicableModules"), (list, tuple)))
-        check("object is an AFXForm",
-              isinstance(kw.get("object"), abaqusGui.AFXForm))
+        check("object is an AFXForm for %s" % form.schema.id,
+              isinstance(form, abaqusGui.AFXForm))
+
+    check("all schema files are registered", set(forms) == set(schema_ids),
+          sorted(forms))
+    check("settings button is last", "设置" in settings_kw.get("buttonText", ""),
+          settings_kw.get("buttonText"))
 
     temp = tempfile.mkdtemp(prefix="simspec_reg_")
     old = simspec_config._APP_DIR_OVERRIDE
     try:
         simspec_config.set_app_dir(temp)
 
-        form = main_kw.get("object")
+        form = forms["tensile_uniaxial"]
         dialog = form.getFirstDialog()
-        check("dialog title is localized",
-              isinstance(dialog.title, str) and len(dialog.title) > 0, dialog.title)
+        check("dialog title names the scenario",
+              isinstance(dialog.title, str) and "单轴拉伸" in dialog.title,
+              dialog.title)
         check("dialog uses OK|CANCEL",
               dialog.flags == (abaqusGui.AFXDataDialog.OK
                                | abaqusGui.AFXDataDialog.CANCEL), dialog.flags)
-        check("form loads the default schema",
+        check("form loads the requested schema",
               form.schema.id == "tensile_uniaxial", form.schema.id)
         check("renderer produced controls",
               dialog.renderer.count() > 20, dialog.renderer.count())
@@ -90,6 +102,13 @@ def main():
         check("command imports the kernel module", "simspec_kernel_cmd" in command)
         check("command carries the spec path",
               repr(form.spec_path) in command, command)
+
+        for schema_id in ("compression_uniaxial", "three_point_bending"):
+            other = forms[schema_id]
+            other_dialog = other.getFirstDialog()
+            check("%s dialog builds" % schema_id,
+                  other_dialog.renderer.count() > 15,
+                  other_dialog.renderer.count())
 
         sform = settings_kw.get("object")
         sdlg = sform.getFirstDialog()

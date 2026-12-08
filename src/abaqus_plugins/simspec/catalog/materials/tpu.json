@@ -1,0 +1,18 @@
+{
+  "id": "tpu",
+  "kind": "material",
+  "tier": "L1",
+  "name": {"zh": "TPU 热塑性聚氨酯", "en": "TPU (thermoplastic polyurethane)"},
+  "aliases": ["TPU", "Thermoplastic polyurethane", "热塑性聚氨酯"],
+  "document": {
+    "material.model": "hyperelastic_mooney",
+    "material.density": 1.20e-9,
+    "material.c10": 8.0,
+    "material.c01": 2.0
+  },
+  "notes": {
+    "zh": "Shore 95A 典型值，用 Mooney-Rivlin 双参数近似；大变形或循环加载需先用试验曲线标定。",
+    "en": "Typical Shore 95A; a two-parameter Mooney-Rivlin fit. Calibrate against test data for large or cyclic deformation."
+  },
+  "source": "typical Shore 95A TPU"
+}

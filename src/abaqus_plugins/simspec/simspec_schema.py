@@ -15,6 +15,7 @@ it produces is versioned by ``specVersion`` (see :mod:`simspec_spec`).
 import json
 import os
 
+import simspec_catalog as catalog
 import simspec_fieldtypes as fieldtypes
 
 __all__ = [
@@ -194,6 +195,16 @@ def validate_schema(doc):
                 problems.append("enum field %s has no choices" % field_id)
             if type_id == "table" and not field.get("columns"):
                 problems.append("table field %s has no columns" % field_id)
+            catalog_kind = field.get("catalog")
+            if catalog_kind is not None:
+                if catalog_kind not in catalog.KINDS:
+                    problems.append(
+                        "field %s has unknown catalog %r (expected one of %s)"
+                        % (field_id, catalog_kind, ", ".join(catalog.KINDS)))
+                elif type_id != "text":
+                    problems.append(
+                        "field %s uses catalog %r but is not a text field"
+                        % (field_id, catalog_kind))
     return problems
 
 
