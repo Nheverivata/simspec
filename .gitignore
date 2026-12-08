@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Abaqus working files (keep out of the repo unless deliberately added as fixtures)
+*.cae
+*.odb
+*.dat
+*.msg
+*.sta
+*.prt
+*.sim
+*.stt
+*.mdl
+*.lck
+*.rec
+*.log
+*.ipm
+*.023
+*.1
+*.2
+
+# Build / dist
+dist/
+build/
+*.zip
+
+# Local editor / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Local agent scratch
+.dsh-tmp/

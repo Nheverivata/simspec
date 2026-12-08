@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "run_id": "run-20261209-simspec-m0",
+  "project_name": "SimSpec",
+  "user_goal": "做一个 Abaqus 2024 CAE 插件：用户填简表/写提示词，插件生成规范仿真规格（Spec）+ 装配可运行模型的骨架脚本 + 审阅建议；先覆盖 PLA/TPU 拉伸、压缩、三点弯，再按材料库扩展。",
+  "user_domain": "Abaqus 仿真工程（2024 版为主，兼容 2021–2023）",
+  "domain_evidence": "安装路径、命令目录、官方插件示例源码均已实测确认",
+  "delivery_mode": "persist",
+  "created_at": "2026-12-09",
+  "updated_at": "2026-12-09",
+  "ui_backend_ir": {
+    "ui": false,
+    "backend": true,
+    "ir": true,
+    "notes": "GUI 菜单已注册；Spec/IR 与 prompt 引擎属于后端 + IR 层"
+  },
+  "git_root": "E:\\DSHdesign\\Plugins\\Abaqus",
+  "task_graph_file": "team/TASKS.json",
+  "roles": [
+    {
+      "name": "lead",
+      "accountable": "integrate",
+      "owns": ["仓库整合", "发布 tag", "用户沟通", "跨角色仲裁"],
+      "forbidden": ["代替 QA 出验收结论"],
+      "acceptance": "连续两轮测试通过且无 CI 红灯，方可发布",
+      "worker": "lead",
+      "verified": true,
+      "harness": "true",
+      "status": "working"
+    },
+    {
+      "name": "architect",
+      "accountable": "design",
+      "owns": ["架构与 ADR", "冻结层接口", "spec schema 规范"],
+      "forbidden": ["直接改业务实现"],
+      "acceptance": "接口变更必须有 ADR + 版本号",
+      "worker": "subagent",
+      "verified": true,
+      "harness": "true",
+      "status": "idle"
+    },
+    {
+      "name": "backend",
+      "accountable": "backend",
+      "owns": ["spec/prompt/schema 引擎", "执行器与 job 管理", "kernel 侧代码"],
+      "forbidden": ["跳过测试直接交付"],
+      "acceptance": "单测 + 冒烟通过，无回归",
+      "worker": "subagent",
+      "verified": true,
+      "harness": "true",
+      "status": "working"
+    },
+    {
+      "name": "reviewer",
+      "accountable": "review",
+      "owns": ["代码审查", "竞品对标", "文档一致性"],
+      "forbidden": ["修改被测代码", "跑最终验收"],
+      "acceptance": "正式审查报告，逐条给出文件/行号",
+      "worker": "subagent",
+      "verified": true,
+      "harness": "true",
+      "status": "idle"
+    },
+    {
+      "name": "qa",
+      "accountable": "qa",
+      "owns": ["测试设计与执行", "CAE 实测脚本", "版本兼容矩阵"],
+      "forbidden": ["放宽或删除测试来使 CI 变绿"],
+      "acceptance": "给出可复现的测试结论与证据路径",
+      "worker": "subagent",
+      "verified": true,
+      "harness": "true",
+      "status": "idle"
+    }
+  ]
+}
