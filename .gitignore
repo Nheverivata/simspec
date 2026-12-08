@@ -37,3 +37,4 @@ desktop.ini
 
 # Local agent scratch
 .dsh-tmp/
+build_m4/
