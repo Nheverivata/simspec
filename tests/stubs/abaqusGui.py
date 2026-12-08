@@ -129,7 +129,7 @@ class AFXComboBox(_Widget):
 
 
 class FXCheckButton(_Widget):
-    def __init__(self, parent, text, tgt, sel=0, *args, **kwargs):
+    def __init__(self, parent, text, tgt=None, sel=0, *args, **kwargs):
         _Widget.__init__(self, parent)
         self.text = text
         self.tgt = tgt

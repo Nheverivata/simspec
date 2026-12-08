@@ -49,18 +49,19 @@
 
 验收：选场景 → 填表 → 出 spec/prompt，中英文各跑一次。
 
-## M3 执行器（进行中：headless 通路已打通）
+## M3 执行器（主干完成，待 GUI 实测与作业监控）
 
 - [x] `simspec_model.py`：spec → 与 CAE 无关的 `ModelPlan`（op 词表 + 近似项说明）
 - [x] `simspec_executor.py`：part / material / section / assembly / step / bc / mesh / output / job → 真实 CAE 模型
 - [x] `write_inp`：生成可提交 inp；三场景在 `abaqus cae "noGUI=..."` 下验证通过
 - [x] `tests/test_model_ops.py`（19 项）、`tests/build_inp_noGUI.py`、`tests/run_cae_build.ps1`
 - [x] 端到端冒烟：三点弯 inp 提交 Abaqus/Standard **求解成功**（17k 节点，~11 s）
-- [ ] `simspec_kernel.run(action, payload)` 协议落地（GUI 点"生成模型"走这条）
+- [x] GUI → 内核 `build=True` 通路（对话框勾选"生成模型"），`tests/build_via_kernel_noGUI.py` 在 CAE 内验证
+- [ ] 真实 CAE GUI 点一次勾选（需用户配合开 CAE）
 - [ ] job 提交与状态轮询（GUI 进度条）、失败回滚与错误报告
 - [ ] `tests/inp_snapshot/`：inp 关键字快照回归（当前只做关键字存在性检查）
 
-验收：一条命令从 spec 生成可提交的 inp。→ **已达到**（noGUI + 脚本）；GUI 内一键生成待 M3 收尾。
+验收：一条命令从 spec 生成可提交的 inp。→ **已达到**（headless 与 kernel 两条路径均通过）；GUI 内一键生成已接线，待在真实 CAE 里点一次。
 
 ## M4 样板
 

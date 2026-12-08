@@ -5,8 +5,8 @@
 
 ## 当前状态（2026-12-09）
 
-阶段：**M3 执行器 headless 通路打通**。spec 已在 `abaqus cae "noGUI=..."` 下生成真实模型与 inp，
-三场景全部通过，三点弯 inp 提交 Abaqus/Standard 求解成功。缺 GUI 内"一键生成模型"与作业进度。
+阶段：**M3 主干完成**。spec 已在 `abaqus cae "noGUI=..."` 下生成真实模型与 inp，三场景全部通过，
+三点弯 inp 提交 Abaqus/Standard 求解成功；GUI 勾选"生成模型"已接到同一内核通路。缺真实 GUI 点验与作业监控。
 
 ### 已完成
 
@@ -47,6 +47,9 @@
 - `simspec_executor.py`（CAE 内运行）：op → 真实 CAE 命令；`execute_plan(plan)`、`write_inp(model, job)`。
 - 验证脚本：`tests/build_inp_noGUI.py`（env `SIMSPEC_PLUGIN_DIR`/`SIMSPEC_BUILD_SPEC`/`SIMSPEC_BUILD_OUT`，结果写 JSON）、`tests/run_cae_build.ps1`（三场景 + inp 关键字断言）、`tests/dump_specs.py`。
 - 端到端冒烟：三点弯 `SimSpec-3.inp`（17k 节点）提交 Standard 求解 **COMPLETED**（约 11 s，4 cpus）。
+- **GUI → 内核建模通路**：对话框"生成 CAE 模型并写出 inp"勾选 → `simspec_kernel_cmd.run(spec, build=True)`；
+  内核用同一套 `build_plan` + `execute_plan` + `write_inp`，失败不回滚（保持 CAE 里现有模型便于排查）。
+  `tests/build_via_kernel_noGUI.py` 已在内核里跑通，`run_cae_build.ps1` 第 4 用例守护。
 
 ### 测试现状（`D:\SIMULIA\Commands\abaqus.bat python tests\<file>`）
 
@@ -58,17 +61,19 @@
 | `test_form_renderer.py` | 21/21 |
 | `test_catalog.py` | 19/19 |
 | `test_model_ops.py` | 19/19 |
+| `test_kernel_cmd.py` | 通过 |
 | `test_config.py` | 8/8 |
 | `test_output.py` | 11/11 |
 | `test_installed_copy.py`（已安装副本自检） | 7/7 |
-| `test_registration_stub.py` | 通过 |
-| `tests/run_cae_build.ps1`（CAE 内三场景） | 全部通过 |
+| `test_registration_stub.py` | 通过（含 build 开关断言） |
+| `tests/run_cae_build.ps1`（CAE 内三场景 + kernel 通路） | 4/4 通过 |
 
 ### 未完成 / 已知问题
 
-- [ ] **CAE 2024 GUI 实测加载仍未做**（会占 license）：确认四个菜单入口、对话框可开、OK 后 `%USERPROFILE%\.simspec\out` 出现四件套。
-- [ ] GUI 内"生成模型"按钮未接：`simspec_kernel_cmd` 目前只出文档；下一步加 `build` 动作，调用 `simspec_model` + `simspec_executor`（内核侧）。
-- [ ] 作业提交/监控（进度条、`job.waitForCompletion` 放内核线程）未做。
+- [ ] **CAE 2024 GUI 实测仍未做**（会占 license）：确认四个菜单入口、对话框可开、勾选"生成模型"后
+      在 `%USERPROFILE%\.simspec\out` 得到四件套 + `SimSpec-<n>.inp`。
+- [x] GUI"生成模型"已接线（勾选 → 内核 `build=True`）。
+- [ ] 作业提交/监控（进度条、`job.submit()` 后轮询状态）未做；`submit=True` 参数已预留。
 - [ ] 对话框中场景下拉切换、材料目录"一键套用"按钮、可编辑表格控件（AFX 事件需实测）。
 - [ ] 图标未制作；工具栏按钮未加。
 - [ ] `team/` 目录仍为空。
@@ -76,9 +81,8 @@
 ### 下一步（按顺序）
 
 1. 真实 CAE 打开一次，验证四个菜单项与对话框（本机已装 `C:\Users\37685\abaqus_plugins\simspec`）。
-2. GUI 集成建模：内核命令增加 `build` 动作 + 对话框"生成模型并写 inp"按钮；失败时把 `ModelError/ExecutionError` 原文弹回对话框。
-3. 作业提交：`submit` 动作 + 状态轮询；`M3` 收尾。
-4. M4：PLA/TPU × 三工况端到端跑通，样例集与用户手册。
+2. 作业提交：`submit` 动作接 GUI 勾选 + 状态轮询（`job.status`），M3 收尾。
+3. M4：PLA/TPU × 三工况端到端跑通，样例集与用户手册。
 
 ### 坑 / 教训
 
@@ -99,6 +103,12 @@
 - `ValidationIssue` 的路径在 `issue.path`，`render()` 只给说明文字。
 - 压缩试样必须 `height > diameter`（schema 检查会拦）；位移类字段填**正数幅值**（方向由执行器决定）。
 - Windows 控制台代码页会把 UTF-8 中文显示成乱码，读文件请以 UTF-8 打开；不影响落盘内容。
+- **CAE 控制台禁止中文 `print`**：会抛 `Failed to encode Unicode object to locale`，并把整个 CAE 会话标记为
+  `cae exited with an error`（即便脚本本身成功）。内核诊断一律 ASCII，中文只写进生成文件。
+- `ValidationReport.ok` 是**方法**（`report.ok()`），不是属性；当属性用会得到 bound method，
+  写 JSON 时报 `Object of type method is not JSON serializable`。
+- `run_cae_build.ps1` 在 Windows PowerShell 5.1 下必须 `$ErrorActionPreference = "Continue"`：
+  Abaqus 把许可证横幅写到 stderr，`Stop` 会让脚本在第一次调用就中断。
 
 ## 接力协议
 

@@ -3,6 +3,26 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.5.0] - 2026-12-09
+
+### Added
+
+- **M3 收尾（GUI → 内核建模通路）**：对话框新增"生成 CAE 模型并写出 inp"勾选，OK 后内核命令可带 `build=True` 完成建模与 inp 导出，GUI 与 headless 走同一条 `simspec_kernel_cmd.run` 路径。
+- `simspec_kernel_cmd.run(spec_path, build=False, submit=False)` — 文档四件套 + 可选建模 + 可选作业提交，返回 `build/inp/submitted` 状态。
+- `tests/test_kernel_cmd.py`（纯 Python：四件套、未知 schema 回退、非法 spec 跳过建模）；`tests/build_via_kernel_noGUI.py`（CAE 内核内跑 `build=True`，结果写 JSON）。
+- `tests/run_cae_build.ps1` 增加第 4 个用例（kernel 通路），并检查 CAE 控制台无 `Unicode object to locale` / `Abaqus Error`。
+- 注册测试覆盖"生成模型"开关：默认 `build=False`，勾选后 `build=True` 进入内核命令。
+
+### Fixed
+
+- **CAE 控制台中文 `print` 会让整个 CAE 会话报错**（`Failed to encode Unicode object to locale` → `cae exited with an error`）：内核诊断输出改为 ASCII，中文只落在生成文件里。
+- `ValidationReport.ok` 是方法而非属性，`build_inp_noGUI.py` 误当属性用导致结果 JSON 序列化失败。
+- `run_cae_build.ps1` 在 Windows PowerShell 5.1 下因 Abaqus 许可证横幅写到 stderr 而被 `Stop` 中断 → 改用 `Continue` 并显式检查结果。
+
+### Changed
+
+- `simspec_meta.VERSION` → `0.5.0`。
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

@@ -60,6 +60,13 @@ _EN = {
     "SimSpec：校验未通过（%d 个错误，%d 个警告），请先修正 report.json 中的问题。":
         "SimSpec: validation failed (%d errors, %d warnings); "
         "fix the issues in report.json first.",
+    "生成 CAE 模型并写出 inp（校验通过后才执行，耗时数秒）":
+        "Also build the CAE model and write the input deck "
+        "(only when validation passes; a few seconds).",
+    "SimSpec：校验未通过，已跳过模型生成。":
+        "SimSpec: validation failed; model build skipped.",
+    "SimSpec：模型已生成，inp -> %s": "SimSpec: model built, inp -> %s",
+    "SimSpec：作业已提交（%s）。": "SimSpec: job submitted (%s).",
 }
 
 

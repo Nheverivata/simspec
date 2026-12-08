@@ -102,6 +102,12 @@ def main():
         check("command imports the kernel module", "simspec_kernel_cmd" in command)
         check("command carries the spec path",
               repr(form.spec_path) in command, command)
+        check("documentation-only by default", "build=False" in command, command)
+
+        dialog.build_check.setCheck(True)
+        dialog.processUpdates()
+        check("build flag reaches the kernel command",
+              "build=True" in form.getCommandString(), form.getCommandString())
 
         for schema_id in ("compression_uniaxial", "three_point_bending"):
             other = forms[schema_id]

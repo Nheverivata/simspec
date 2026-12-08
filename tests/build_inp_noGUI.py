@@ -53,7 +53,7 @@ def _main():
             "inp": os.path.abspath(job_name + ".inp"),
             "ops": len(plan.ops),
             "warnings": [w["code"] for w in plan.warnings],
-            "valid": report.ok,
+            "valid": report.ok(),
         }
     except Exception as exc:  # noqa: BLE001 - report everything to the caller
         result = {

@@ -25,6 +25,9 @@ class SimSpecDialog(AFXDataDialog):
             schema.id, len(schema.sections), field_count))
         AFXNote(self, schema.descriptionEn if lang == "en" else schema.description)
 
+        self.build_check = FXCheckButton(self, i18n.tr(
+            "生成 CAE 模型并写出 inp（校验通过后才执行，耗时数秒）"))
+
         content = FXHorizontalFrame(self, LAYOUT_FILL_X | LAYOUT_FILL_Y,
                                     0, 0, 0, 0, 0, 0, 0, 0)
         left = FXVerticalFrame(content, LAYOUT_FILL_X | LAYOUT_FILL_Y)
@@ -44,5 +47,6 @@ class SimSpecDialog(AFXDataDialog):
     def processUpdates(self):
         """Called by AFX before the form is accepted: copy widgets into the spec."""
         self.renderer.apply_to(self.form.spec)
+        self.form.build_on_ok = bool(self.build_check.getCheck())
         self.form.write_spec()
         return True
