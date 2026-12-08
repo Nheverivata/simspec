@@ -8,8 +8,9 @@ thin, deliberately boring translator from ops to the CAE API.
 
 from abaqus import mdb
 from abaqusConstants import (
-    C3D8, C3D8R, C3D10, DEFORMABLE_BODY, ENHANCED, ISOTROPIC, OFF,
-    ON, PERCENTAGE, STANDARD, STIFFNESS, THREE_D, VISCOUS, YZPLANE,
+    C3D8, C3D8H, C3D8R, C3D8RH, C3D10, C3D10H, DEFORMABLE_BODY, ENHANCED,
+    ISOTROPIC, MOONEY_RIVLIN, OFF, ON, PERCENTAGE, STANDARD, STIFFNESS,
+    THREE_D, VISCOUS, YZPLANE,
 )
 
 import mesh
@@ -17,7 +18,10 @@ import step  # registers Model.fieldOutputRequests / historyOutputRequests
 
 __all__ = ["ExecutionError", "execute_plan", "write_inp"]
 
-_ELEMENT_CODES = {"C3D8R": C3D8R, "C3D8": C3D8, "C3D10": C3D10}
+_ELEMENT_CODES = {
+    "C3D8R": C3D8R, "C3D8": C3D8, "C3D10": C3D10,
+    "C3D8RH": C3D8RH, "C3D8H": C3D8H, "C3D10H": C3D10H,
+}
 _HOURGLASS = {"enhanced": ENHANCED, "stiffness": STIFFNESS, "viscous": VISCOUS}
 
 
@@ -168,9 +172,15 @@ def _create_material(model, op):
         material.Plastic(table=tuple(tuple(row) for row in plastic))
     hyperelastic = op.get("hyperelastic")
     if hyperelastic:
-        material.Hyperelastic(materialType=ISOTROPIC, testData=OFF,
+        # ``type`` (the strain-energy potential) is required: without it the
+        # material is created with potential "Unknown" and the deck fails with
+        # "*Hyperelastic, unknown".  testData=OFF means the table holds
+        # constants (C10, C01, D1), not test curves.
+        material.Hyperelastic(materialType=ISOTROPIC, type=MOONEY_RIVLIN,
+                              testData=OFF,
                               table=((hyperelastic["c10"],
-                                      hyperelastic["c01"], 0.0),))
+                                      hyperelastic["c01"],
+                                      hyperelastic.get("d1", 0.0)),))
 
 
 def _assign_section(model, part, op):

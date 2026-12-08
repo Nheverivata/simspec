@@ -27,6 +27,8 @@ class SimSpecDialog(AFXDataDialog):
 
         self.build_check = FXCheckButton(self, i18n.tr(
             "生成 CAE 模型并写出 inp（校验通过后才执行，耗时数秒）"))
+        self.submit_check = FXCheckButton(self, i18n.tr(
+            "建模后立即提交作业（后台运行，不阻塞界面）"))
 
         content = FXHorizontalFrame(self, LAYOUT_FILL_X | LAYOUT_FILL_Y,
                                     0, 0, 0, 0, 0, 0, 0, 0)
@@ -48,5 +50,6 @@ class SimSpecDialog(AFXDataDialog):
         """Called by AFX before the form is accepted: copy widgets into the spec."""
         self.renderer.apply_to(self.form.spec)
         self.form.build_on_ok = bool(self.build_check.getCheck())
+        self.form.submit_on_ok = bool(self.submit_check.getCheck())
         self.form.write_spec()
         return True

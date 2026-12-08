@@ -1,0 +1,67 @@
+{
+  "specVersion": "1.0",
+  "analysisType": "tensile_uniaxial",
+  "unitSystem": "mm-N-MPa",
+  "meta": {
+    "title": "",
+    "confidence": "L1",
+    "notes": []
+  },
+  "specimen": {
+    "form": "dogbone",
+    "length": 115,
+    "width": 25,
+    "thickness": 4,
+    "gaugeLength": 25.0,
+    "gaugeWidth": 6
+  },
+  "material": {
+    "name": "TPU",
+    "model": "hyperelastic_mooney",
+    "density": 1.2e-09,
+    "youngsModulus": 3500,
+    "poissonRatio": 0.35,
+    "yieldStrength": 60,
+    "plasticTable": [
+      [
+        60.0,
+        0.0
+      ],
+      [
+        65.0,
+        0.01
+      ]
+    ],
+    "c10": 8.0,
+    "c01": 2.0,
+    "d1": 0.0
+  },
+  "mesh": {
+    "elementSize": 1.0,
+    "elementType": "C3D8R",
+    "hourglassControl": "enhanced"
+  },
+  "step": {
+    "type": "static_general",
+    "timePeriod": 1.0,
+    "initialInc": 0.01,
+    "minInc": 1e-08,
+    "maxInc": 0.1,
+    "maxNumInc": 10000,
+    "nlgeom": true
+  },
+  "boundary": {
+    "bottomCondition": "encastre",
+    "topDisplacement": 10.0
+  },
+  "output": {
+    "fieldOutput": true,
+    "historyOutput": true,
+    "energy": true
+  },
+  "job": {
+    "name": "SimSpec-tpu-tensile",
+    "cpus": 4,
+    "memoryPercent": 80
+  }
+}

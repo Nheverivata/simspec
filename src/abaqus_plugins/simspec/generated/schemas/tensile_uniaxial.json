@@ -247,6 +247,20 @@
             "field": "model",
             "equals": "hyperelastic_mooney"
           }
+        },
+        {
+          "id": "d1",
+          "type": "float",
+          "label": "D1（0 = 完全不可压缩）",
+          "labelEn": "D1 (0 = fully incompressible)",
+          "unit": "1/MPa",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "requiredIf": {
+            "field": "model",
+            "equals": "hyperelastic_mooney"
+          }
         }
       ]
     },

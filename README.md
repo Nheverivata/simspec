@@ -1,7 +1,7 @@
 # SimSpec — Abaqus Simulation Spec Assistant
 
-> Status: **skeleton (v0.0.1, M0)**. The plug-in loads in Abaqus/CAE 2024 and shows a stub dialog.
-> The full English README is planned for M5; until then this file is the source of truth.
+> Status: **M4（示例与手册，v0.6.0）**。插件可在 Abaqus/CAE 2024 里加载：填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解。
+> 完整用户手册见 [`docs/使用手册.md`](docs/使用手册.md)；英文 README 在 M5 补齐。
 
 SimSpec is an Abaqus/CAE plug-in that turns a natural-language simulation request into a
 **strict, machine-checkable simulation spec**, then into a complete Abaqus model — without
@@ -22,6 +22,17 @@ letting the language model invent parameters.
 | L1 | 可自动生成、可回归验证 | 各向同性/随动硬化、Johnson-Cook、8 种超弹性、Prony、DP/MC、Cam-clay、CDP、可压碎泡沫、Hyperfoam、SMA、压电、Hashin/Tsai-Wu、热-力/热-电/孔压-应力 |
 | L2 | 可生成，但需人工确认关键项 | VCCT、内聚力分层、渐进损伤、Mullins/滞后、生热耦合、增材路径、声-结构 |
 | L3 | 只生成规格 + 检查清单 + 占位输入 | UMAT/VUMAT/UMATHT/VUMATHT/UEL/USDFLD（需 Fortran 子程序，Abaqus 分析运行需要编译器） |
+
+## 三分钟上手
+
+1. 安装插件（见下），启动 `abq2024.bat`。
+2. **Plug-ins → SimSpec → 新建仿真规格…**，选场景、填参数。
+3. 勾选"生成 CAE 模型并写出 inp"，点 **OK**。
+4. 打开 `%USERPROFILE%\.simspec\out\<作业名>\report.md` 看结果；`spec.json` 即唯一权威输入。
+
+示例 spec 在 `examples/`：`pla_tensile`、`tpu_tensile`、`pla_compression`、`tpu_compression`、`pla_bending`。三种场景（单轴拉/压、三点弯）× 两类材料（弹塑性 PLA、超弹性 TPU）均已端到端求解验证。
+
+命令行复现见 [`docs/使用手册.md`](docs/使用手册.md) 第 3 节。
 
 ## 快速开始（开发者）
 

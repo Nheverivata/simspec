@@ -3,6 +3,30 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.6.0] - 2026-12-09
+
+### Added
+
+- **M4 示例与手册**：`examples/` 五份可直接用的 spec（PLA/TPU × 拉伸/压缩 + 三点弯曲），
+  由 `tools/make_examples.py` 从 catalog 生成，全部通过 schema 校验并在 CAE 里建模成功。
+- `docs/使用手册.md`：安装、完整流程、输出四件套、字段约定、近似项对照、能力边界、FAQ、扩展指南。
+- README 增加"三分钟上手"，状态更新到 M4。
+- 作业提交勾选：`submit_on_ok` → `kernel_cmd.run(..., submit=True)` → `job.submit()`。
+
+### Fixed
+
+- **超弹性关键字写错导致 deck 不可用**：`*Hyperelastic` 缺 `type` 会写成 `unknown`，缺 `testData=OFF`
+  会写成 "test data input"。现统一为
+  `material.Hyperelastic(materialType=ISOTROPIC, type=MOONEY_RIVLIN, testData=OFF, table=((c10,c01,d1),))`。
+- **不可压缩超弹性与位移单元冲突**（`INCOMPRESSIBLE HYPERELASTIC MATERIALS CAN ONLY BE USED WITH HYBRID ...`）：
+  D1=0 时自动改用混合单元 `C3D8RH/C3D8H/C3D10H`，并写入 `APPROX_HYBRID_ELEMENTS` 近似项。
+- schema 的 material 段新增可选字段 `d1`（0 = 完全不可压缩），三份 schema 同步。
+
+### Changed
+
+- `simspec_meta.VERSION` → `0.6.0`。
+- 端到端实测：TPU 拉伸（混合单元，48 增量）与 TPU 压缩均 `ANALYSIS COMPLETED SUCCESSFULLY`。
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

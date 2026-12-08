@@ -103,6 +103,39 @@ def main():
     except simspec_model.ModelError as error:
         check("invalid spec rejected", "specimen.width" in str(error))
 
+    # incompressible hyperelastic: hybrid elements + explicit approximation
+    rubber = fixtures.valid_spec()
+    rubber["material"].update({
+        "name": "TPU", "model": "hyperelastic_mooney",
+        "c10": 8.0, "c01": 2.0, "d1": 0.0,
+    })
+    rubber.pop("youngsModulus", None)
+    rubber.pop("plasticTable", None)
+    rubber_plan = simspec_model.build_plan(rubber, tensile_schema)
+    mesh_op = [op for op in rubber_plan.ops if op["op"] == "mesh"][0]
+    check("rubber mesh uses hybrid element",
+          mesh_op["elementType"] == "C3D8RH", mesh_op["elementType"])
+    codes = [w["code"] for w in rubber_plan.warnings]
+    check("rubber hybrid approximation documented",
+          "APPROX_HYBRID_ELEMENTS" in codes, str(codes))
+    material_op = [op for op in rubber_plan.ops if op["op"] == "material"][0]
+    check("rubber material keeps d1",
+          material_op["hyperelastic"]["d1"] == 0.0)
+
+    # compressing rubber with a finite D1 keeps the displacement elements
+    firm = fixtures.valid_spec()
+    firm["material"].update({
+        "name": "TPU", "model": "hyperelastic_mooney",
+        "c10": 8.0, "c01": 2.0, "d1": 0.001,
+    })
+    firm_plan = simspec_model.build_plan(firm, tensile_schema)
+    firm_mesh = [op for op in firm_plan.ops if op["op"] == "mesh"][0]
+    check("compressible rubber keeps C3D8R",
+          firm_mesh["elementType"] == "C3D8R", firm_mesh["elementType"])
+    check("compressible rubber adds no hybrid warning",
+          "APPROX_HYBRID_ELEMENTS" not in
+          [w["code"] for w in firm_plan.warnings])
+
     print()
     if FAILURES:
         print("%d failure(s): %s" % (len(FAILURES), ", ".join(FAILURES)))

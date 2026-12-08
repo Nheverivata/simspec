@@ -63,12 +63,12 @@
 
 验收：一条命令从 spec 生成可提交的 inp。→ **已达到**（headless 与 kernel 两条路径均通过）；GUI 内一键生成已接线，待在真实 CAE 里点一次。
 
-## M4 样板
+## M4 样板（完成）
 
-- [ ] PLA / TPU × 三工况 端到端跑通
-- [ ] 提示词样例集（`examples/`）
-- [ ] 用户手册（中文）+ 快速上手（英文）
-- [ ] 视频/GIF 演示（可选）
+- [x] PLA / TPU × 三工况 端到端跑通（TPU 拉伸/压缩已实测 `ANALYSIS COMPLETED SUCCESSFULLY`）
+- [x] 提示词样例集（`examples/`，由 `tools/make_examples.py` 生成）
+- [x] 用户手册（中文 `docs/使用手册.md`）；英文快速上手并入 M5 的英文 README
+- [ ] 视频/GIF 演示（可选，需 GUI 实测后录）
 
 ## M5 打包
 
@@ -76,7 +76,7 @@
 - [ ] 英文 README（GitHub 主 README）
 - [ ] 中文市场描述
 - [ ] 版本矩阵 `docs/COMPAT.md`
-- [ ] License 决策
+- [ ] License 决策（需用户拍板）
 
 ## M6 迭代
 

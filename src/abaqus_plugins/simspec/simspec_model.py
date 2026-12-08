@@ -101,7 +101,44 @@ def build_plan(spec, schema, lang="zh"):
         raise ModelError("no model builder for analysis type %r" % analysis)
 
     model_name = str(spec.get("job", {}).get("name") or "SimSpec-Model")
+    ops, warnings = _switch_to_hybrid(ops, warnings)
     return ModelPlan(model_name, ops, warnings, spec, schema.id)
+
+
+_HYBRID_ELEMENT = {"C3D8R": "C3D8RH", "C3D8": "C3D8H", "C3D10": "C3D10H"}
+
+
+def _switch_to_hybrid(ops, warnings):
+    """Incompressible hyperelastic (D1=0) needs hybrid elements in Standard.
+
+    Abaqus refuses to run an incompressible hyperelastic material on
+    displacement-based elements; instead of silently producing a deck that
+    dies in the input processor, switch the declared element type to its
+    hybrid counterpart and record the substitution as an approximation.
+    """
+    materials = [op for op in ops
+                 if op.get("op") == "material" and "hyperelastic" in op]
+    if not materials:
+        return ops, warnings
+    if all(op["hyperelastic"].get("d1", 0.0) > 0.0 for op in materials):
+        return ops, warnings
+    for op in ops:
+        if op.get("op") != "mesh":
+            continue
+        requested = op.get("elementType", "C3D8R")
+        hybrid = _HYBRID_ELEMENT.get(requested)
+        if hybrid is None:
+            break
+        op["elementType"] = hybrid
+        warnings.append({
+            "code": "APPROX_HYBRID_ELEMENTS",
+            "zh": ("超弹性材料按完全不可压缩处理（D1=0），单元自动改用 %s"
+                   "（混合单元）。" % hybrid),
+            "en": ("The hyperelastic material is treated as fully incompressible "
+                   "(D1=0), so %s hybrid elements are used instead." % hybrid),
+        })
+        break
+    return ops, warnings
 
 
 # --------------------------------------------------------------------------
@@ -134,9 +171,8 @@ def _material_op(spec, warnings):
         op["hyperelastic"] = {
             "c10": float(material.get("c10", 0.0)),
             "c01": float(material.get("c01", 0.0)),
+            "d1": float(material.get("d1", 0.0)),
         }
-    if model == "hyperelastic_mooney":
-        pass
     return op
 
 

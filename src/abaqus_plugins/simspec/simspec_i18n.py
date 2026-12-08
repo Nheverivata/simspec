@@ -63,6 +63,9 @@ _EN = {
     "生成 CAE 模型并写出 inp（校验通过后才执行，耗时数秒）":
         "Also build the CAE model and write the input deck "
         "(only when validation passes; a few seconds).",
+    "建模后立即提交作业（后台运行，不阻塞界面）":
+        "Submit the job right after building "
+        "(it runs in the background, the dialog does not block).",
     "SimSpec：校验未通过，已跳过模型生成。":
         "SimSpec: validation failed; model build skipped.",
     "SimSpec：模型已生成，inp -> %s": "SimSpec: model built, inp -> %s",

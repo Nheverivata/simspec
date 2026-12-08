@@ -105,9 +105,12 @@ def main():
         check("documentation-only by default", "build=False" in command, command)
 
         dialog.build_check.setCheck(True)
+        dialog.submit_check.setCheck(True)
         dialog.processUpdates()
         check("build flag reaches the kernel command",
               "build=True" in form.getCommandString(), form.getCommandString())
+        check("submit flag reaches the kernel command",
+              "submit=True" in form.getCommandString(), form.getCommandString())
 
         for schema_id in ("compression_uniaxial", "three_point_bending"):
             other = forms[schema_id]

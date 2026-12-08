@@ -29,6 +29,7 @@ class SimSpecForm(AFXForm):
         self.spec_path = None
         self.dialog = None
         self.build_on_ok = False
+        self.submit_on_ok = False
 
     def getFirstDialog(self):
         self.dialog = SimSpecDialog(self)
@@ -47,6 +48,6 @@ class SimSpecForm(AFXForm):
             return "pass"
         return ("import sys; sys.path.insert(0, %r); "
                 "import simspec_kernel_cmd; "
-                "simspec_kernel_cmd.run(%r, build=%r)"
+                "simspec_kernel_cmd.run(%r, build=%r, submit=%r)"
                 % (simspec_meta.plugin_dir(), self.spec_path,
-                   self.build_on_ok))
+                   self.build_on_ok, self.submit_on_ok))
