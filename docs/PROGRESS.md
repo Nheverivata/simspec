@@ -5,7 +5,7 @@
 
 ## 当前状态（2026-12-09）
 
-阶段：**M4 完成（v0.6.0）**。三个场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
+阶段：**M4 完成、M5 进行中（v0.6.0）**。三个场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
 spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5 份示例已就位。
 
 已实测求解通过的作业：三点弯 PLA（17k 节点，11 s）、TPU 拉伸（C3D8RH 混合单元，
@@ -44,6 +44,12 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 - 作业提交勾选：`submit_on_ok` → `kernel_cmd.run(..., submit=True)` → `job.submit()`。
 - `docs/使用手册.md`（安装、流程、字段、近似、边界、FAQ、扩展）；README 增加"三分钟上手"。
 
+**M5 打包**（进行中）
+- `tools/install.ps1`：两种目录布局自适应、升级前备份 `simspec.bak-<timestamp>`、打印版本。
+- `tools/uninstall.ps1`、`tools/package.ps1`（`dist/simspec-0.6.0.zip` 已构建，含插件/安装脚本/文档/示例）。
+- `README.en.md`（英文主 README）、`docs/COMPAT.md`（版本矩阵）、`docs/市场描述.md`。
+- 安装脚本已实测备份路径；安装副本自检 7/7。
+
 ## 测试现状（`D:\SIMULIA\Commands\abaqus.bat python tests\<file>`）
 
 | 测试 | 结果 |
@@ -69,14 +75,24 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 - [ ] 对话框内场景下拉切换、材料目录一键套用、可编辑表格控件（AFX 事件需实测）。
 - [ ] 程序化图标未制作；工具栏按钮未加。
 - [ ] `team/` 目录下的常驻团队工件仍为空（ROSTER/任务板等）。
-- [ ] M5 打包：英文 README、License 选择、发布脚本/安装包、GitHub 上传（需用户账号）。
+- [ ] **License 决策**（MIT / Apache-2.0 / 专有，需用户拍板），决定后才能发布。
+- [ ] **GitHub 上传 / Release**（需用户账号与仓库地址）。
+- [ ] 2021–2023 兼容未实测（M6）。
 
 ## 下一步（按顺序）
 
-1. M5-a：英文 README（`README.en.md`）+ License 决策（需用户拍板 MIT/Apache-2.0/专有）。
-2. M5-b：打包脚本（`tools/package.ps1` 生成 zip）+ 版本 tag。
-3. 可选：作业监控、可编辑表格、场景下拉、图标。
-4. 需用户在电脑前：CAE GUI 实机点验（清单见 `docs/使用手册.md` 第 2 节流程）。
+1. **需用户在电脑前**：开一次 CAE 2024 GUI，点验菜单/对话框/勾选建模（清单见下"待人工操作"）。
+2. License 决策（用户拍板）→ 写 LICENSE → GitHub 建仓/Release 上传（需用户账号）。
+3. 作业监控（`job.status` 轮询 + 进度提示）与失败回滚提示。
+4. 可选 GUI 增强：场景下拉、材料一键套用、可编辑表格、程序化图标。
+5. M6：2021–2023 兼容逐条点亮。
+
+## 待人工操作（用户回到电脑前）
+
+- [ ] 打开 Abaqus/CAE 2024（`D:\SIMULIA\Commands\abq2024.bat`），确认 **Plug-ins → SimSpec** 菜单存在、对话框能开。
+- [ ] 点一次"生成 CAE 模型并写出 inp"，确认 `%USERPROFILE%\.simspec\out\<作业名>\` 里有四件套与 `SimSpec-<n>.inp`。
+- [ ] 截图（菜单、对话框、结果报告）供 README/市场页使用。
+- [ ] 提供 GitHub 账号/仓库地址（若发布）并选定 License。
 
 ## 坑 / 教训
 

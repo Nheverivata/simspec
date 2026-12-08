@@ -27,6 +27,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [S
 - `simspec_meta.VERSION` → `0.6.0`。
 - 端到端实测：TPU 拉伸（混合单元，48 增量）与 TPU 压缩均 `ANALYSIS COMPLETED SUCCESSFULLY`。
 
+### Packaging（M5 开头）
+
+- `tools/install.ps1`：自动识别仓库/发布包两种目录布局；升级前备份为 `simspec.bak-<timestamp>`；打印版本号。
+- `tools/uninstall.ps1`：只为删除 `<Target>\simspec`，不碰 Abaqus 与其他插件。
+- `tools/package.ps1`：生成 `dist/simspec-<version>.zip`（插件 + 安装脚本 + 文档 + 示例）。
+- `README.en.md`（GitHub 英文主 README）、`docs/COMPAT.md`（版本矩阵）、`docs/市场描述.md`。
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

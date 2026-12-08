@@ -26,6 +26,7 @@ abaqus.rpy*
 # Build / dist
 dist/
 build/
+.build/
 *.zip
 
 # Local editor / OS

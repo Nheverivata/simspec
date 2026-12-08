@@ -1,0 +1,91 @@
+# SimSpec — Abaqus Simulation Spec Assistant
+
+> An Abaqus/CAE plug-in that turns a simulation request into a **strict, machine-checkable
+> specification**, then into a complete Abaqus model — without letting a language model
+> invent parameters.
+
+Status: **M4 (v0.6.0)** — three scenarios × two material families verified end-to-end
+(elastic-plastic PLA, hyperelastic TPU) inside Abaqus/CAE 2024.
+
+## Why
+
+Free-form "ask an LLM to write an Abaqus script" fails in ways that are hard to notice:
+invented parameters, unit drift, silently wrong element types. SimSpec inverts the flow:
+
+1. collect a **spec** (`spec.json`) with controlled vocabulary, units and ranges;
+2. validate it (missing values are errors, not guesses);
+3. derive a human-readable prompt, an execution plan and a report;
+4. build the model **deterministically** from the plan and write a runnable input deck.
+
+Same spec in, same model out.
+
+## Architecture at a glance
+
+```
+GUI (AFX form, schema-driven)          plain Python, no CAE needed
+   │  spec.json / prompt.md / plan.md / report.md
+   ▼
+simspec_model.build_plan(spec, schema) → ModelPlan (op list, approximations)
+   │
+   ▼
+simspec_executor.execute_plan(plan)    CAE kernel only
+   │
+   ▼
+SimSpec-<n>.inp → Abaqus/Standard
+```
+
+Adding an analysis type is a JSON schema + one builder function; the form, the prompt,
+the validation and the report follow automatically.
+
+## Install (Windows, Abaqus 2024)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\install.ps1
+```
+
+The plug-in lands in `%USERPROFILE%\abaqus_plugins\simspec` (user scope, no admin rights).
+An existing installation is backed up to `simspec.bak-<timestamp>` first; remove it with
+`tools\uninstall.ps1`. Then start Abaqus/CAE and look for **Plug-ins → SimSpec**.
+
+## Quick start
+
+1. **Plug-ins → SimSpec → New simulation spec...**
+2. Fill in the form (specimen / material / mesh / step / boundary / output / job).
+3. Tick *Build CAE model and write the input deck*, then **OK**.
+4. Open `%USERPROFILE%\.simspec\out\<job-name>\report.md`.
+
+Five ready-to-use specs live in `examples/`: PLA/TPU × tension/compression, plus a
+three-point bending case.
+
+## Capability tiers
+
+| Tier | Meaning | Examples |
+|---|---|---|
+| L1 | generated and regression-tested | isotropic/kinematic hardening, Johnson-Cook, hyperelasticity, Prony, DP/MC, Cam-clay, CDP, crushable foam, Hyperfoam, SMA, piezoelectric, Hashin/Tsai-Wu, thermo-mechanical |
+| L2 | generated, key items need human confirmation | VCCT, cohesive delamination, progressive damage, Mullins/hysteresis, coupled heating, additive paths |
+| L3 | spec + checklist + placeholder input only | UMAT / VUMAT / UMATHT / VUMATHT / UEL / USDFLD (need a Fortran compiler) |
+
+Today the working set is deliberately small: single-step static tension/compression/
+bending with `linear_elastic`, `isotropic_plastic` and `hyperelastic_mooney`. Everything
+else is catalogued and **refuses to build** instead of silently degrading.
+
+## Known approximations (always reported)
+
+| Code | Meaning |
+|---|---|
+| `APPROX_DOGBONE_STEPPED` | stepped shoulders instead of a filleted dogbone |
+| `APPROX_PLATEN_FRICTION` | rigid platen + Coulomb friction instead of real grips |
+| `APPROX_PUNCH_STRIP` | punch approximated as a face strip (not a cylinder) |
+| `APPROX_SUPPORT_EDGE` | supports approximated as bottom edge constraints |
+| `APPROX_HYBRID_ELEMENTS` | D1 = 0 hyperelasticity switches to `C3D8RH/C3D8H/C3D10H` hybrid elements |
+
+## Docs
+
+- `docs/使用手册.md` — full user manual (Chinese)
+- `docs/COMPAT.md` — release / Python compatibility matrix
+- `docs/ARCH.md` — architecture and decisions
+- `docs/PROGRESS.md` — hand-off state, pending work, lessons learned
+
+## License
+
+TBD (pending decision) — see `docs/PROGRESS.md` for the open item.
