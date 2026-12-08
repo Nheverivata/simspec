@@ -1,32 +1,46 @@
-"""Stub main dialog (M0).
+"""Main dialog: a schema-driven parameter form.
 
-The layout follows the official 2024 examples
-(``.../abaqus_plugins/examples/plateDB.py``): widgets are attached directly to
-the ``AFXDataDialog`` instance, a horizontal frame carries group boxes.
+Nothing in this module knows about specific sections or fields: the layout is
+derived from the schema catalog and ``FormRenderer``, so adding a field to the
+JSON is enough for it to appear here.
 """
 
-from abaqusGui import *  # noqa: F401,F403  (FXLabel, FXGroupBox, AFXDataDialog, ...)
+from abaqusGui import *
 
-import simspec_meta
+import simspec_form_renderer as renderer_mod
 import simspec_i18n as i18n
 
 
 class SimSpecDialog(AFXDataDialog):
-    """Placeholder dialog; replaced by the schema renderer in M1."""
-
     def __init__(self, form):
-        title = i18n.tr("SimSpec — 仿真规格助手")
-        AFXDataDialog.__init__(self, form, title, self.OK | self.CANCEL)
+        lang = i18n.get_language()
+        AFXDataDialog.__init__(self, form, i18n.tr("SimSpec — 仿真规格助手"),
+                               self.OK | self.CANCEL)
+        self.renderer = renderer_mod.FormRenderer(form, lang)
+        schema = form.schema
+        field_count = sum(len(section.fields) for section in schema.sections)
+        AFXNote(self, i18n.trf(
+            "参数由 schema 驱动（%s）：共 %d 个参数组、%d 个参数；改 JSON 即可增删字段。",
+            schema.id, len(schema.sections), field_count))
 
-        AFXNote(self, i18n.trf("版本 %s（骨架版 M0）", simspec_meta.VERSION))
+        content = FXHorizontalFrame(self, LAYOUT_FILL_X | LAYOUT_FILL_Y,
+                                    0, 0, 0, 0, 0, 0, 0, 0)
+        left = FXVerticalFrame(content, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        right = FXVerticalFrame(content, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        for index, section in enumerate(schema.sections):
+            column = left if index % 2 == 0 else right
+            group = FXGroupBox(column, section.title_for(lang),
+                               LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_GROOVE)
+            aligner = AFXVerticalAligner(group)
+            self.renderer.build_section(section, aligner, form.spec)
 
-        hf = FXHorizontalFrame(self, LAYOUT_FILL_X, 0, 0, 0, 0, 0, 0, 0, 0)
+        AFXNote(self, i18n.tr(
+            "点 OK：写出 spec.json，并在内核生成 prompt.md、建模步骤与校验报告。"))
+        AFXNote(self, i18n.tr(
+            "输出目录：%USERPROFILE%\\.simspec\\out（可在 SimSpec 设置中修改）。"))
 
-        gb = FXGroupBox(hf, i18n.tr("当前状态"), LAYOUT_FILL_Y | FRAME_GROOVE)
-        FXLabel(gb, i18n.tr("骨架阶段：M0（仅验证加载与中英切换）"))
-        FXLabel(gb, i18n.tr("下一步：M1 schema 驱动的表单与校验"))
-        FXLabel(gb, i18n.trf("本插件路径：%s", simspec_meta.plugin_dir()))
-
-        gb2 = FXGroupBox(hf, i18n.tr("参数与结果将在此对话框中呈现。"),
-                         LAYOUT_FILL_Y | FRAME_GROOVE)
-        FXLabel(gb2, " ")
+    def processUpdates(self):
+        """Called by AFX before the form is accepted: copy widgets into the spec."""
+        self.renderer.apply_to(self.form.spec)
+        self.form.write_spec()
+        return True

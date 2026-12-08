@@ -1,0 +1,200 @@
+{
+  "schemaVersion": "1.0",
+  "id": "tensile_uniaxial",
+  "analysisType": "tensile_uniaxial",
+  "title": "单轴拉伸",
+  "titleEn": "Uniaxial tension",
+  "description": "哑铃形或矩形试样，一端固定、另一端施加位移载荷，加载至断裂或指定位移。",
+  "descriptionEn": "Dogbone or rectangular specimen, bottom fixed, top driven by displacement until fracture or a given displacement.",
+  "unitSystem": "mm-N-MPa",
+  "sections": [
+    {
+      "id": "specimen",
+      "title": "试样",
+      "titleEn": "Specimen",
+      "fields": [
+        {
+          "id": "form",
+          "type": "enum",
+          "label": "试样形状",
+          "labelEn": "Specimen form",
+          "required": true,
+          "default": "dogbone",
+          "choices": [
+            {"value": "dogbone", "label": "哑铃形", "labelEn": "Dogbone"},
+            {"value": "rectangular", "label": "矩形", "labelEn": "Rectangular"}
+          ]
+        },
+        {"id": "length", "type": "float", "label": "总长", "labelEn": "Overall length", "unit": "mm", "required": true, "min": 5, "max": 2000, "default": 115},
+        {"id": "width", "type": "float", "label": "夹持段宽度", "labelEn": "Grip width", "unit": "mm", "required": true, "min": 1, "max": 500, "default": 25},
+        {"id": "thickness", "type": "float", "label": "厚度", "labelEn": "Thickness", "unit": "mm", "required": true, "min": 0.1, "max": 100, "default": 4},
+        {"id": "gaugeLength", "type": "float", "label": "标距长度", "labelEn": "Gauge length", "unit": "mm", "required": true, "min": 1, "max": 1000, "default": 50},
+        {"id": "gaugeWidth", "type": "float", "label": "标距段宽度", "labelEn": "Gauge width", "unit": "mm", "required": true, "min": 0.1, "max": 500, "default": 6}
+      ]
+    },
+    {
+      "id": "material",
+      "title": "材料",
+      "titleEn": "Material",
+      "fields": [
+        {"id": "name", "type": "text", "label": "材料名称", "labelEn": "Material name", "required": true, "maxLength": 40, "default": "PLA"},
+        {
+          "id": "model",
+          "type": "enum",
+          "label": "本构模型",
+          "labelEn": "Constitutive model",
+          "required": true,
+          "default": "isotropic_plastic",
+          "choices": [
+            {"value": "linear_elastic", "label": "线弹性", "labelEn": "Linear elastic"},
+            {"value": "isotropic_plastic", "label": "各向同性弹塑性", "labelEn": "Isotropic plasticity"}
+          ]
+        },
+        {"id": "density", "type": "float", "label": "密度", "labelEn": "Density", "unit": "t/mm^3", "min": 1e-12, "max": 1e-3, "default": 1.24e-9},
+        {"id": "youngsModulus", "type": "float", "label": "弹性模量", "labelEn": "Young's modulus", "unit": "MPa", "required": true, "min": 1, "max": 1000000, "default": 3500, "warnOutside": [100, 500000]},
+        {"id": "poissonRatio", "type": "float", "label": "泊松比", "labelEn": "Poisson ratio", "required": true, "min": -0.999, "max": 0.4999, "default": 0.35},
+        {"id": "yieldStrength", "type": "float", "label": "屈服强度", "labelEn": "Yield stress", "unit": "MPa", "min": 0.1, "max": 5000, "default": 60, "requiredIf": {"field": "model", "equals": "isotropic_plastic"}},
+        {
+          "id": "plasticTable",
+          "type": "table",
+          "label": "塑性表（真应力 / 塑性应变）",
+          "labelEn": "Plasticity table (true stress / plastic strain)",
+          "minRows": 1,
+          "maxRows": 200,
+          "requiredIf": {"field": "model", "equals": "isotropic_plastic"},
+          "default": [[60.0, 0.0], [65.0, 0.01]],
+          "columns": [
+            {"id": "stress", "type": "float", "label": "真应力 MPa", "labelEn": "True stress MPa", "unit": "MPa", "min": 0.1, "max": 100000},
+            {"id": "plasticStrain", "type": "float", "label": "塑性应变", "labelEn": "Plastic strain", "min": 0, "max": 10}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mesh",
+      "title": "网格",
+      "titleEn": "Mesh",
+      "fields": [
+        {"id": "elementSize", "type": "float", "label": "全局单元尺寸", "labelEn": "Global element size", "unit": "mm", "min": 0.05, "max": 100, "default": 1.0},
+        {
+          "id": "elementType",
+          "type": "enum",
+          "label": "单元类型",
+          "labelEn": "Element type",
+          "default": "C3D8R",
+          "choices": [
+            {"value": "C3D8R", "label": "C3D8R 减缩积分", "labelEn": "C3D8R reduced integration"},
+            {"value": "C3D8", "label": "C3D8 完全积分", "labelEn": "C3D8 full integration"},
+            {"value": "C3D10", "label": "C3D10 二阶四面体", "labelEn": "C3D10 quadratic tet"}
+          ]
+        },
+        {
+          "id": "hourglassControl",
+          "type": "enum",
+          "label": "沙漏控制",
+          "labelEn": "Hourglass control",
+          "default": "enhanced",
+          "choices": [
+            {"value": "enhanced", "label": "增强型", "labelEn": "Enhanced"},
+            {"value": "stiffness", "label": "刚度型", "labelEn": "Stiffness"},
+            {"value": "viscous", "label": "粘性", "labelEn": "Viscous"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step",
+      "title": "分析步",
+      "titleEn": "Step",
+      "fields": [
+        {
+          "id": "type",
+          "type": "enum",
+          "label": "分析类型",
+          "labelEn": "Analysis type",
+          "required": true,
+          "default": "static_general",
+          "choices": [
+            {"value": "static_general", "label": "通用静力", "labelEn": "Static, general"}
+          ]
+        },
+        {"id": "timePeriod", "type": "float", "label": "加载时长", "labelEn": "Time period", "unit": "s", "min": 1e-6, "max": 10000, "default": 1.0},
+        {"id": "initialInc", "type": "float", "label": "初始增量步", "labelEn": "Initial increment", "unit": "s", "min": 1e-9, "max": 10000, "default": 0.01},
+        {"id": "minInc", "type": "float", "label": "最小增量步", "labelEn": "Minimum increment", "unit": "s", "min": 1e-12, "max": 10000, "default": 1e-8},
+        {"id": "maxInc", "type": "float", "label": "最大增量步", "labelEn": "Maximum increment", "unit": "s", "min": 1e-9, "max": 10000, "default": 0.1},
+        {"id": "maxNumInc", "type": "int", "label": "最大增量步数", "labelEn": "Maximum increments", "min": 10, "max": 1000000, "default": 10000},
+        {"id": "nlgeom", "type": "bool", "label": "几何非线性", "labelEn": "Nonlinear geometry", "default": true}
+      ]
+    },
+    {
+      "id": "boundary",
+      "title": "边界与载荷",
+      "titleEn": "Boundary and load",
+      "fields": [
+        {
+          "id": "bottomCondition",
+          "type": "enum",
+          "label": "底端约束",
+          "labelEn": "Bottom constraint",
+          "required": true,
+          "default": "encastre",
+          "choices": [
+            {"value": "encastre", "label": "完全固定", "labelEn": "Encastre"},
+            {"value": "symmetry", "label": "对称约束", "labelEn": "Symmetry"}
+          ]
+        },
+        {"id": "topDisplacement", "type": "float", "label": "顶端位移", "labelEn": "Top displacement", "unit": "mm", "required": true, "min": 1e-6, "max": 1000, "default": 5}
+      ]
+    },
+    {
+      "id": "output",
+      "title": "输出请求",
+      "titleEn": "Output requests",
+      "fields": [
+        {"id": "fieldOutput", "type": "bool", "label": "场输出（S / E / PE）", "labelEn": "Field output (S / E / PE)", "default": true},
+        {"id": "historyOutput", "type": "bool", "label": "历史输出（RF-位移）", "labelEn": "History output (RF-displacement)", "default": true},
+        {"id": "energy", "type": "bool", "label": "能量输出", "labelEn": "Energy output", "default": true}
+      ]
+    },
+    {
+      "id": "job",
+      "title": "作业",
+      "titleEn": "Job",
+      "fields": [
+        {"id": "name", "type": "text", "label": "作业名", "labelEn": "Job name", "required": true, "maxLength": 40, "default": "SimSpec-1"},
+        {"id": "cpus", "type": "int", "label": "并行核数", "labelEn": "CPUs", "min": 1, "max": 64, "default": 4},
+        {"id": "memoryPercent", "type": "int", "label": "内存占用上限 %", "labelEn": "Memory limit %", "min": 10, "max": 90, "default": 80}
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "less_than",
+      "a": "specimen.gaugeLength",
+      "b": "specimen.length",
+      "message": "标距长度必须小于试样总长",
+      "messageEn": "Gauge length must be smaller than the overall length"
+    },
+    {
+      "type": "less_than",
+      "a": "specimen.gaugeWidth",
+      "b": "specimen.width",
+      "message": "标距段宽度必须小于夹持段宽度",
+      "messageEn": "Gauge width must be smaller than the grip width"
+    },
+    {
+      "type": "less_than",
+      "a": "step.minInc",
+      "b": "step.initialInc",
+      "message": "最小增量步必须小于初始增量步",
+      "messageEn": "Minimum increment must be smaller than the initial increment"
+    },
+    {
+      "type": "less_or_equal",
+      "a": "step.initialInc",
+      "b": "step.maxInc",
+      "message": "初始增量步必须不大于最大增量步",
+      "messageEn": "Initial increment must not exceed the maximum increment"
+    }
+  ]
+}

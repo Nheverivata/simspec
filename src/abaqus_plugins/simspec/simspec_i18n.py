@@ -35,6 +35,31 @@ _EN = {
         "SimSpec assistant: turns a natural-language simulation request into a "
         "machine-checkable simulation spec, then deterministically builds the Abaqus model."
         "\n\nThis is the M0 skeleton.",
+    "SimSpec 设置": "SimSpec Settings",
+    "设置语言、输出目录与 Schema 目录。":
+        "Change the language, output folder and schema folder.",
+    "语言": "Language",
+    "单位制": "Unit system",
+    "日志级别": "Log level",
+    "输出目录": "Output folder",
+    "Schema 目录": "Schema folder",
+    "当前语言：%s": "Current language: %s",
+    "输出目录留空表示 %USERPROFILE%\\.simspec\\out。语言修改重启 CAE 后完全生效。":
+        "Leave the output folder empty to use %USERPROFILE%\\.simspec\\out. "
+        "A language change takes full effect after restarting CAE.",
+    "参数由 schema 驱动（%s）：共 %d 个参数组、%d 个参数；改 JSON 即可增删字段。":
+        "Parameters come from the schema (%s): %d groups, %d fields; "
+        "edit the JSON to add or remove fields.",
+    "点 OK：写出 spec.json，并在内核生成 prompt.md、建模步骤与校验报告。":
+        "OK writes spec.json and, in the kernel, generates prompt.md, "
+        "the build plan and the validation report.",
+    "输出目录：%USERPROFILE%\\.simspec\\out（可在 SimSpec 设置中修改）。":
+        "Output folder: %USERPROFILE%\\.simspec\\out (change it in SimSpec Settings).",
+    "SimSpec：校验通过，可以按建模步骤执行。":
+        "SimSpec: validation passed; the build plan can be executed.",
+    "SimSpec：校验未通过（%d 个错误，%d 个警告），请先修正 report.json 中的问题。":
+        "SimSpec: validation failed (%d errors, %d warnings); "
+        "fix the issues in report.json first.",
 }
 
 
@@ -59,6 +84,13 @@ def _detect_language():
     env = os.environ.get("SIMSPEC_LANG", "").strip().lower()
     if env in _SUPPORTED:
         return env
+    try:
+        import simspec_config
+        stored = simspec_config.get("language")
+    except Exception:  # settings are optional; never block start-up
+        stored = None
+    if stored in _SUPPORTED:
+        return stored
     return _DEFAULT_LANG
 
 

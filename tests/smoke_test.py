@@ -61,12 +61,35 @@ def main():
         "simspec_plugin.py",
         "simspec_gui_form.py",
         "simspec_gui_dialog.py",
+        "simspec_gui_settings.py",
         "simspec_i18n.py",
         "simspec_meta.py",
+        "simspec_fieldtypes.py",
+        "simspec_schema.py",
+        "simspec_spec.py",
+        "simspec_prompt.py",
+        "simspec_form_renderer.py",
+        "simspec_config.py",
+        "simspec_output.py",
+        "simspec_kernel_cmd.py",
+        os.path.join("generated", "schemas", "tensile_uniaxial.json"),
     ]
     for name in required:
         check("file exists: %s" % name,
               os.path.isfile(os.path.join(PLUGIN_DIR, name)))
+
+    import simspec_config
+
+    check("settings default to Chinese",
+          simspec_config.DEFAULTS.get("language") == "zh")
+
+    import simspec_schema
+
+    try:
+        schema = simspec_schema.load_schema("tensile_uniaxial")
+        check("default schema loads and validates", schema.id == "tensile_uniaxial")
+    except simspec_schema.SchemaError as exc:
+        check("default schema loads and validates", False, str(exc))
 
     ok = compileall.compile_dir(PLUGIN_DIR, quiet=1)
     check("all plug-in modules byte-compile", bool(ok))

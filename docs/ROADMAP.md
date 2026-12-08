@@ -2,7 +2,7 @@
 
 > 状态：`[ ]` 未开始 · `[~]` 进行中 · `[x]` 完成。里程碑完成时打 git tag 并更新 CHANGELOG。
 
-## M0 基建（进行中）
+## M0 基建（完成，仅差实测）
 
 目标：仓库能跑、插件能加载、文档四件套就位。
 
@@ -16,20 +16,24 @@
 
 验收：`Plug-ins` 菜单出现 **SimSpec**，点击弹出占位对话框；`abaqus python tests/smoke_test.py` 通过。
 
-## M1 骨架核心
+## M1 骨架核心（完成，待 CAE 实测）
 
 目标：换一份 JSON 就能生成一套新表单。
 
-- [ ] `simspec_spec.py`：spec 数据模型、`schemaVersion`、序列化/反序列化
-- [ ] `simspec_schema.py`：schema 加载、字段遍历、旧版本迁移
-- [ ] `simspec_fieldtypes.py`：text / int / float / enum / bool / table / file / select-set 等
-- [ ] `simspec_form_renderer.py`：schema → AFX 控件，双向绑定
-- [ ] 校验器：必填、范围、单位、量级、歧义词 lint、缺参拒绝
-- [ ] `simspec_prompt.py`：spec → `prompt.md` + `plan.md`
-- [ ] 设置对话框：语言、单位制、日志级别、catalog 目录
-- [ ] `tests/test_schema.py`、`tests/test_validators.py`（纯 Python，可直接跑）
+- [x] `simspec_spec.py`：spec 数据模型（`specVersion`/`unitSystem`/`meta`）、严格校验、`default_spec`
+- [x] `simspec_schema.py`：schema 加载、字段遍历、结构校验
+- [x] `simspec_fieldtypes.py`：text / int / float / bool / enum / table（+ 量级软边界警告）
+- [x] `simspec_form_renderer.py`：schema → AFX 控件，双向绑定
+- [x] 校验器：必填、范围、单位制、未知段/字段、`requiredIf`、跨字段比较
+- [x] `simspec_prompt.py`：spec → `prompt.md` + `plan.md` + `report.json`
+- [x] 设置对话框：语言、单位制、日志级别、输出目录、catalog 目录
+- [x] 测试：`test_spec_engine.py`、`test_prompt_engine.py`、`test_form_renderer.py`、`test_config.py`、`test_output.py`
+- [ ] 表格字段可编辑控件（M2）
+- [ ] 歧义词 lint（M2，随 catalog 词表）
 
 验收：给出一个示例 scenario JSON，表单自动出现且能存出合法 spec；非法输入被拒绝并说明原因。
+
+> 现状：`tensile_uniaxial.json` → 对话框自动渲染 7 个参数组；OK 生成四件套；非法 spec 在 `prompt.md`/`report.json` 中列出错误码与中文说明。
 
 ## M2 首批业务
 
