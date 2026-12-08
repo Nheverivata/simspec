@@ -5,7 +5,8 @@
 
 ## 当前状态（2026-12-09）
 
-阶段：**M2 首批业务完成（headless 全绿），等一次真实 CAE 实测**。
+阶段：**M3 执行器 headless 通路打通**。spec 已在 `abaqus cae "noGUI=..."` 下生成真实模型与 inp，
+三场景全部通过，三点弯 inp 提交 Abaqus/Standard 求解成功。缺 GUI 内"一键生成模型"与作业进度。
 
 ### 已完成
 
@@ -15,35 +16,37 @@
 - 文档四件套 + ADR-0001。
 - 插件骨架（扁平模块 + `simspec_` 前缀），`tools/install.ps1` 已装到 `C:\Users\37685\abaqus_plugins\simspec`。
 
-**M1 骨架核心（本轮）**
+**M1 骨架核心**
 
 - 数据模型与校验（纯 Python，不依赖 CAE）：
-  - `src/abaqus_plugins/simspec/simspec_fieldtypes.py`：text/int/float/bool/enum/table 六种字段类型，硬边界 `min/max`、软边界 `warnOutside`（`SPEC_W_MAGNITUDE`），绝不隐式转换。
-  - `src/abaqus_plugins/simspec/simspec_schema.py`：schema 加载与结构校验；字段在**段内**唯一，路径统一为 `section.field`。
-  - `src/abaqus_plugins/simspec/simspec_spec.py`：`validate_spec` 严格模式（未知段/字段即报错）、`requiredIf` 条件必填、跨字段 `checks`（less/greater）、双语 issue、`default_spec`。
-- 场景描述：`generated/schemas/tensile_uniaxial.json`（7 段 / 33 个参数 / 4 条跨字段检查 / 塑性表默认两行）。
-- 文档生成：
-  - `simspec_prompt.py`：`render_prompt`（spec→prompt.md）、`render_plan`（8 步确定性建模顺序）、`render_package`、`review_hints`、验收判据。
-- 界面：
-  - `simspec_form_renderer.py`：schema → AFX 控件（`AFXTextField`/`AFXComboBox`/`FXCheckButton`），关键字绑定在 form 上，读回即 spec 值。
-  - `simspec_gui_dialog.py`：两列参数布局，全部由 schema 生成；OK 时 `processUpdates` 写 `spec.json`。
-  - `simspec_gui_settings.py`：语言 / 单位制 / 日志级别 / 输出目录 / Schema 目录；保存后立即 `i18n.set_language`。
-  - `simspec_kernel_cmd.py`：内核命令，读 spec.json → 生成 prompt.md / plan.md / report.json 并打印摘要。
-- 配置与产物：`simspec_config.py`（`%USERPROFILE%\.simspec\settings.json`，损坏文件自动回退默认值）、`simspec_output.py`（四件套落盘）。
-- 菜单：**Plug-ins → SimSpec** 与 **Plug-ins → SimSpec 设置** 两个入口。
+  - `simspec_fieldtypes.py`：text/int/float/bool/enum/table，硬边界 `min/max`、软边界 `warnOutside`（`SPEC_W_MAGNITUDE`），绝不隐式转换。
+  - `simspec_schema.py`：schema 加载与结构校验；字段在**段内**唯一，路径统一 `section.field`。
+  - `simspec_spec.py`：`validate_spec` 严格模式（未知段/字段即报错）、`requiredIf`、跨字段 `checks`、双语 issue、`default_spec`。
+- 场景描述：`generated/schemas/tensile_uniaxial.json`。
+- 文档生成：`simspec_prompt.py` 的 `render_prompt` / `render_plan` / `render_package` / `review_hints`。
+- 界面：`simspec_form_renderer.py`（schema→AFX）、`simspec_gui_dialog.py`、`simspec_gui_settings.py`、`simspec_kernel_cmd.py`。
+- 配置与产物：`simspec_config.py`（`%USERPROFILE%\.simspec\settings.json`）、`simspec_output.py`（四件套）。
+- 菜单：**Plug-ins → SimSpec** 与 **Plug-ins → SimSpec 设置**。
 
-**M2 首批业务（本轮）**
+**M2 首批业务**
 
-- 目录（catalog）：`catalog/materials/pla.json`、`tpu.json`；`catalog/models/von_mises_plastic.json`、`mooney_rivlin.json`、`ogden.json`。
+- catalog：`catalog/materials/pla.json`、`tpu.json`；`catalog/models/von_mises_plastic.json`、`mooney_rivlin.json`、`ogden.json`。
   - 条目格式：`id/kind/tier/name{zh,en}/aliases/document/notes{zh,en}/source`；`document` 用 dotted 路径批量回填 spec。
   - `simspec_catalog.py`：加载、按 id/别名/中英文名查找、`apply_document`（深拷贝，不改目录）。
 - 场景扩展：三份 schema 由 `tools/build_schemas.py` 生成（作者工具，运行时不需要）。
-  - `compression_uniaxial.json`（圆柱 + 压盘摩擦 + 高度>直径约束）、`three_point_bending.json`（跨度<长度、压头半径<跨度）。
-  - `tensile_uniaxial` 增加 `hyperelastic_mooney` 模型与 `c10/c01` 条件必填。
-- 提示词：`render_prompt` 增加"目录候选"段，材料名不在目录中时 `SPEC_W_CATALOG` 警告（附可用条目）。
-- 菜单：注册时**每个场景一个菜单项**（`SimSpec — 单轴拉伸` 等），设置项固定在最后。
-- GUI：`SimSpecForm(owner, schema_id)`；对话框标题与描述随场景变化（中英双语）。
-- 测试：新增 `test_catalog.py`（19 项）。
+- 提示词：`render_prompt` 增加"目录候选"段；材料名不在目录中 → `SPEC_W_CATALOG` 警告。
+- 菜单：**每个场景一个菜单项**，设置项固定最后。
+
+**M3 执行器（本轮）**
+
+- `simspec_model.py`（纯 Python）：`MODEL_PLAN_VERSION=1`、`ModelPlan`、`build_plan`。
+  - op 词表：`model / part / partition / part_set / material / section / assembly / step / bc / mesh / output / job`。
+  - 几何：`box`（拉伸/压缩/弯曲）、`cylinder`（压缩）、`dogbone`（台阶肩，无圆角）。
+  - 三点弯：先按 x=±span/2、±punchRadius 切分，支撑取底边、压头取顶面条带。
+  - 近似项显式记录：`APPROX_DOGBONE_STEPPED` / `APPROX_PLATEN_FRICTION` / `APPROX_PUNCH_STRIP` / `APPROX_SUPPORT_EDGE`。
+- `simspec_executor.py`（CAE 内运行）：op → 真实 CAE 命令；`execute_plan(plan)`、`write_inp(model, job)`。
+- 验证脚本：`tests/build_inp_noGUI.py`（env `SIMSPEC_PLUGIN_DIR`/`SIMSPEC_BUILD_SPEC`/`SIMSPEC_BUILD_OUT`，结果写 JSON）、`tests/run_cae_build.ps1`（三场景 + inp 关键字断言）、`tests/dump_specs.py`。
+- 端到端冒烟：三点弯 `SimSpec-3.inp`（17k 节点）提交 Standard 求解 **COMPLETED**（约 11 s，4 cpus）。
 
 ### 测试现状（`D:\SIMULIA\Commands\abaqus.bat python tests\<file>`）
 
@@ -54,37 +57,48 @@
 | `test_prompt_engine.py` | 25/25 |
 | `test_form_renderer.py` | 21/21 |
 | `test_catalog.py` | 19/19 |
+| `test_model_ops.py` | 19/19 |
 | `test_config.py` | 8/8 |
 | `test_output.py` | 11/11 |
 | `test_installed_copy.py`（已安装副本自检） | 7/7 |
 | `test_registration_stub.py` | 通过 |
+| `tests/run_cae_build.ps1`（CAE 内三场景） | 全部通过 |
 
 ### 未完成 / 已知问题
 
-- [ ] **CAE 2024 实测加载仍未做**（会占 license）：确认四个菜单入口（三场景 + 设置）、对话框可开、OK 后 `%USERPROFILE%\.simspec\out` 出现四件套。
-- [ ] 对话框内"场景下拉切换"（当前每个场景一个独立菜单项，够用但不够优雅）。
-- [ ] 表格字段（塑性表）只读预览，可编辑表格控件未做。
-- [ ] 材料目录"一键套用"按钮未接（`apply_document` 已就绪，只差 GUI 事件绑定，需实测 AFX 事件写法）。
+- [ ] **CAE 2024 GUI 实测加载仍未做**（会占 license）：确认四个菜单入口、对话框可开、OK 后 `%USERPROFILE%\.simspec\out` 出现四件套。
+- [ ] GUI 内"生成模型"按钮未接：`simspec_kernel_cmd` 目前只出文档；下一步加 `build` 动作，调用 `simspec_model` + `simspec_executor`（内核侧）。
+- [ ] 作业提交/监控（进度条、`job.waitForCompletion` 放内核线程）未做。
+- [ ] 对话框中场景下拉切换、材料目录"一键套用"按钮、可编辑表格控件（AFX 事件需实测）。
 - [ ] 图标未制作；工具栏按钮未加。
-- [ ] TASK 分配/团队文件（`team/`）仍为空。
+- [ ] `team/` 目录仍为空。
 
 ### 下一步（按顺序）
 
 1. 真实 CAE 打开一次，验证四个菜单项与对话框（本机已装 `C:\Users\37685\abaqus_plugins\simspec`）。
-2. M3：`simspec_kernel.run(action, payload)` 协议 + executor（part/material/section/assembly/step/mesh），先做到"spec → 可提交的 inp"。
-3. 回到 GUI：场景下拉切换、材料目录套用按钮、可编辑表格。
+2. GUI 集成建模：内核命令增加 `build` 动作 + 对话框"生成模型并写 inp"按钮；失败时把 `ModelError/ExecutionError` 原文弹回对话框。
+3. 作业提交：`submit` 动作 + 状态轮询；`M3` 收尾。
+4. M4：PLA/TPU × 三工况端到端跑通，样例集与用户手册。
 
 ### 坑 / 教训
 
-- 2024 官方插件示例以 .pyc 为主，但 `examples/` 下有 7 个 `.py` 源文件；写 GUI 代码前先读它们，比凭记忆可靠。
+- 2024 官方插件示例以 .pyc 为主，但 `examples/` 下有 7 个 `.py` 源文件；写 GUI 代码前先读它们。
 - 官方插件按 `abaqus_plugins/<PluginDir>/<x>_plugin.py` 布局，同目录模块可直接 import，因此本项目不用 Python 包、不用相对导入。
-- AFX 控件关键字：`AFXTextField` 读 `kw.getValue()`，枚举读 `AFXComboBox.getCurrentItem()`，不要依赖隐式的类型转换。
+- `abaqus cae "noGUI=<script>"` 可用；但脚本里 **`__file__` 未定义**（execfile），`print` 也不可靠 → 用环境变量传参、写 JSON 出结果。
+- `import abaqus` 只能在 CAE 内核进程里；普通 `abaqus python` 里报 "may only be imported in the Abaqus kernel process"。
+- `ElemType` 不在 `abaqusConstants`，而在 CAE 的 `mesh` 模块（`mesh.ElemType`）。
+- `model.fieldOutputRequests` 需要 `import step` 后才注册；输出请求挂 **Model**，不是 Step。
+- `PartitionCellByDatumPlane` 要传 `part.datums[feature.id]`，不能直接传 `DatumPlaneByPrincipalPlane` 的返回值。
+- 只 `setElementType` 不 `generateMesh()`，写出的 inp 是空 Part（无节点/单元、无 Set/Section）。
+- `SetElementType` 需在 `PartitionCellByDatumPlane` 之后；网格种子在切分后统一撒。
+- AFX 控件关键字：`AFXTextField` 读 `kw.getValue()`，枚举读 `AFXComboBox.getCurrentItem()`。
 - `AFXTEXTFIELD_FLOAT/INTEGER` 在 `abaqusConstants` 里，不在 `abaqusGui`（headless 桩要单独提供 `abaqusConstants.py`）。
-- 字段 id 只需**段内**唯一，跨段同名（`material.name` / `job.name`）是正常的，校验不要按全局唯一写。
-- 单位制必须写进 spec，因为 Abaqus 本身无单位制；M2 只支持 `mm-N-MPa`。
-- 测试里改 `config` 目录用 `simspec_config.set_app_dir(tmp)`，不要动真实 `%USERPROFILE%`。
-- 渲染器读回数字控件时先判 `None/""`，否则可选字段（如 Mooney 的 `c10`）会 `float(None)` 崩溃。
-- `ValidationIssue` 的路径在 `issue.path`，`render()` 只给说明文字；测试别指望文案里带路径。
+- 字段 id 只需**段内**唯一；校验不要按全局唯一写。
+- 测试里改 config 目录用 `simspec_config.set_app_dir(tmp)`，不要动真实 `%USERPROFILE%`。
+- 渲染器读回数字控件先判 `None/""`，否则可选字段会 `float(None)` 崩。
+- `ValidationIssue` 的路径在 `issue.path`，`render()` 只给说明文字。
+- 压缩试样必须 `height > diameter`（schema 检查会拦）；位移类字段填**正数幅值**（方向由执行器决定）。
+- Windows 控制台代码页会把 UTF-8 中文显示成乱码，读文件请以 UTF-8 打开；不影响落盘内容。
 
 ## 接力协议
 

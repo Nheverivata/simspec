@@ -3,6 +3,27 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-12-09
+
+### Added
+
+- **M3 执行器（headless 通路打通）**：spec 直接生成 CAE 模型与可提交 inp，三场景全部验证。
+- `simspec_model.py` — 与 CAE 无关的 `ModelPlan`：`model/part/partition/part_set/material/section/assembly/step/bc/mesh/output/job` op 词表；近似项（台阶式哑铃、压盘摩擦、压头条带、支撑底边）以 `warnings` 明示。
+- `simspec_executor.py` — CAE 侧翻译层：草图挤出、基准面切分、按包围盒选面/边、材料三类、截面指派、显式/历史输出、作业创建、`write_inp`。
+- `tests/test_model_ops.py`（19 项，纯 Python）；`tests/build_inp_noGUI.py`（CAE 内跑 spec→inp，结果写 JSON）；`tests/run_cae_build.ps1`（三场景回归脚本）；`tests/fixtures.py` 增加压缩 / 三点弯样例。
+- 端到端冒烟：三点弯 inp 提交 Abaqus/Standard 求解成功（17k 节点，约 11 s）。
+
+### Fixed
+
+- `ElemType` 不在 `abaqusConstants`，而在 CAE 内核的 `mesh` 模块；`import step` 才注册 `model.fieldOutputRequests`。
+- 输出请求挂在 **Model** 上（不是 Step）；切分基准面要传 `part.datums[feature.id]`。
+- 网格需显式 `generateMesh()`，否则 inp 只有空 Part、没有节点/单元。
+- `abaqus cae "noGUI=..."` 下 `__file__` 未定义、`print` 不可靠：测试脚本改用环境变量输入、JSON 文件输出。
+
+### Changed
+
+- `simspec_meta.VERSION` → `0.4.0`；`.gitignore` 忽略 `abaqus.rpy*`。
+
 ## [0.3.0] - 2026-12-09
 
 ### Added
