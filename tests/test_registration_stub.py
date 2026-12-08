@@ -26,6 +26,7 @@ import simspec_config  # noqa: E402
 import simspec_i18n  # noqa: E402
 import simspec_plugin  # noqa: E402
 import simspec_schema  # noqa: E402
+from simspec_gui_status import SimSpecStatusForm  # noqa: E402
 
 FAILURES = []
 
@@ -41,12 +42,12 @@ def check(name, condition, detail=""):
 def main():
     calls = abaqusGui.CALLS
     schema_ids = simspec_schema.list_schema_ids()
-    check("one menu button per scenario plus settings",
-          len(calls) == len(schema_ids) + 1, len(calls))
-    if len(calls) != len(schema_ids) + 1:
+    check("one menu button per scenario plus settings and status",
+          len(calls) == len(schema_ids) + 2, len(calls))
+    if len(calls) != len(schema_ids) + 2:
         return 1
 
-    schema_calls, settings_kw = calls[:-1], calls[-1]
+    schema_calls, settings_kw, status_kw = calls[:-2], calls[-2], calls[-1]
     forms = {}
     for kw in schema_calls:
         form = kw.get("object")
@@ -129,6 +130,35 @@ def main():
               simspec_config.get("language"))
         check("settings dialog returns no command",
               sform.getCommandString() == "pass")
+
+        status_form = status_kw.get("object")
+        check("status button names the job status",
+              "作业状态" in status_kw.get("buttonText", ""),
+              status_kw.get("buttonText"))
+        empty_dialog = status_form.getFirstDialog()
+        check("status dialog title",
+              empty_dialog.title == simspec_i18n.tr("SimSpec 作业状态"),
+              empty_dialog.title)
+        check("status dialog explains the empty case",
+              "还没有最近建模的作业" in empty_dialog.status_text,
+              empty_dialog.status_text)
+
+        simspec_config.set_value("lastJobDir", temp)
+        simspec_config.set_value("lastJobName", "JobDemo")
+        with open(os.path.join(temp, "JobDemo.inp"), "w", encoding="utf-8") as handle:
+            handle.write("*Heading\n")
+        with open(os.path.join(temp, "JobDemo.sta"), "w", encoding="utf-8") as handle:
+            handle.write("     1     1    1     5    5  0.000  1.000  1.00000\n"
+                         "THE ANALYSIS HAS COMPLETED SUCCESSFULLY\n")
+        filled_form = SimSpecStatusForm(status_kw.get("object").owner)
+        filled_dialog = filled_form.getFirstDialog()
+        check("status dialog summarises the last job",
+              "JobDemo" in filled_dialog.status_text
+              and "完成" in filled_dialog.status_text,
+              filled_dialog.status_text)
+        check("status dialog names the job folder",
+              filled_dialog.status_text.count("作业目录") == 1,
+              filled_dialog.status_text)
     finally:
         simspec_config.set_app_dir(old)
         shutil.rmtree(temp, ignore_errors=True)

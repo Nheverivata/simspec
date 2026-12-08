@@ -70,6 +70,14 @@ _EN = {
         "SimSpec: validation failed; model build skipped.",
     "SimSpec：模型已生成，inp -> %s": "SimSpec: model built, inp -> %s",
     "SimSpec：作业已提交（%s）。": "SimSpec: job submitted (%s).",
+    "查看作业状态…": "View job status...",
+    "读取最近一次建模的作业状态与进度。":
+        "Shows the state and progress of the last built job.",
+    "SimSpec 作业状态": "SimSpec Job Status",
+    "还没有最近建模的作业：先在任一场景对话框点 OK 建模。":
+        "No job has been built yet: click OK in a scenario dialog first.",
+    "作业目录：%s": "Job folder: %s",
+    "重新打开本菜单可刷新状态。": "Reopen this menu entry to refresh the status.",
 }
 
 

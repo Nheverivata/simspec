@@ -19,6 +19,7 @@ import json
 import os
 
 import simspec_i18n as i18n
+import simspec_job
 import simspec_output
 import simspec_schema
 
@@ -86,8 +87,13 @@ def _build(spec, schema, outdir, paths, submit):
     previous = os.getcwd()
     os.chdir(outdir)
     try:
-        created = simspec_executor.execute_plan(plan)
+        simspec_executor.execute_plan(plan)
         job_name = simspec_executor.write_inp(plan.name, plan.name, wait=False)
+        if submit:
+            # Submit while the working directory is the output folder: the job's
+            # input file name is relative to it.
+            from abaqus import mdb
+            mdb.jobs[job_name].submit()
     finally:
         os.chdir(previous)
 
@@ -95,8 +101,19 @@ def _build(spec, schema, outdir, paths, submit):
     paths["inp"] = os.path.join(outdir, "%s.inp" % job_name)
     _say("SimSpec: model built (%s ops), inp -> %s"
          % (len(plan.ops), paths["inp"]))
+    _remember_job(outdir, plan.name)
+    paths["status"] = simspec_job.read_status(outdir, plan.name)
 
-    if submit and created.get("job") is not None:
-        created["job"].submit()
+    if submit:
         paths["submitted"] = True
         _say("SimSpec: job submitted (%s)." % job_name)
+
+
+def _remember_job(outdir, job_name):
+    """Persist the last built job so the GUI status menu knows what to read."""
+    try:
+        import simspec_config
+        simspec_config.set_value("lastJobDir", outdir)
+        simspec_config.set_value("lastJobName", job_name)
+    except Exception:  # status menu is a convenience; never fail the build
+        pass

@@ -14,6 +14,9 @@ DEFAULTS = {
     "logLevel": "INFO",
     "catalogDir": "",
     "outputDir": "",
+    # Last built job, used by "View job status" so the menu knows what to read.
+    "lastJobDir": "",
+    "lastJobName": "",
 }
 
 _APP_DIR_OVERRIDE = None

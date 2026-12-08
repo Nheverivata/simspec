@@ -49,7 +49,7 @@
 
 验收：选场景 → 填表 → 出 spec/prompt，中英文各跑一次。
 
-## M3 执行器（主干完成，待 GUI 实测与作业监控）
+## M3 执行器（完成；GUI 实测与进度条顺延）
 
 - [x] `simspec_model.py`：spec → 与 CAE 无关的 `ModelPlan`（op 词表 + 近似项说明）
 - [x] `simspec_executor.py`：part / material / section / assembly / step / bc / mesh / output / job → 真实 CAE 模型
@@ -58,7 +58,8 @@
 - [x] 端到端冒烟：三点弯 inp 提交 Abaqus/Standard **求解成功**（17k 节点，~11 s）
 - [x] GUI → 内核 `build=True` 通路（对话框勾选"生成模型"），`tests/build_via_kernel_noGUI.py` 在 CAE 内验证
 - [ ] 真实 CAE GUI 点一次勾选（需用户配合开 CAE）
-- [ ] job 提交与状态轮询（GUI 进度条）、失败回滚与错误报告
+- [x] job 提交（`submit=True`）与状态查询（`simspec_job.read_status/render_status` + 「查看作业状态…」菜单）
+- [ ] GUI 进度条 / 自动刷新 / 完成后弹窗提示 ODB；失败回滚与错误报告
 - [ ] `tests/inp_snapshot/`：inp 关键字快照回归（当前只做关键字存在性检查）
 
 验收：一条命令从 spec 生成可提交的 inp。→ **已达到**（headless 与 kernel 两条路径均通过）；GUI 内一键生成已接线，待在真实 CAE 里点一次。
@@ -70,13 +71,14 @@
 - [x] 用户手册（中文 `docs/使用手册.md`）；英文快速上手并入 M5 的英文 README
 - [ ] 视频/GIF 演示（可选，需 GUI 实测后录）
 
-## M5 打包
+## M5 打包（进行中）
 
-- [ ] 安装脚本加固（检测版本、备份旧版、卸载）
-- [ ] 英文 README（GitHub 主 README）
-- [ ] 中文市场描述
-- [ ] 版本矩阵 `docs/COMPAT.md`
+- [x] 安装脚本加固（检测版本、备份旧版、卸载）
+- [x] 英文 README（GitHub 主 README）
+- [x] 中文市场描述
+- [x] 版本矩阵 `docs/COMPAT.md`
 - [ ] License 决策（需用户拍板）
+- [ ] GitHub Release 上传（需用户账号）
 
 ## M6 迭代
 

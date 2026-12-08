@@ -4,8 +4,9 @@
 > specification**, then into a complete Abaqus model — without letting a language model
 > invent parameters.
 
-Status: **M4 (v0.6.0)** — three scenarios × two material families verified end-to-end
-(elastic-plastic PLA, hyperelastic TPU) inside Abaqus/CAE 2024.
+Status: **M4 done, M5 packaging in progress (v0.6.1)** — three scenarios × two material families
+verified end-to-end (elastic-plastic PLA, hyperelastic TPU) inside Abaqus/CAE 2024.
+The job status can be inspected from the menu or from scripts (v0.6.1).
 
 ## Why
 

@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.6.1] - 2026-12-09
+
+### Added
+
+- **"查看作业状态…"菜单**：读取最近一次建模的作业（记录在 `settings.json` 的
+  `lastJobDir` / `lastJobName`），按 `.sta/.dat/.msg/.odb/.lck` 判断
+  none / submitted / running / completed / failed，并显示步/增量进度与首个错误行。
+- `simspec_job.py`（纯 Python）：`read_status()`、`render_status()`，GUI、内核命令与脚本共用。
+- 内核命令建模后自动记录最近作业，虚拟状态写入 `paths["status"]`。
+- `tests/test_job.py`（11 项文件状态单测）与 `tests/status_roundtrip_noGUI.py`
+  （CAE 内建模→提交→轮询到完成的端到端回归）。
+
+### Fixed
+
+- `kernel_cmd` 提交作业前会恢复工作目录，导致 Abaqus 在仓库根目录而不是输出目录找 inp：
+  现在提交在输出目录内完成（`mdb.jobs[name].submit()`），作业文件落在 `<输出目录>`。
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

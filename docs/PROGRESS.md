@@ -5,8 +5,9 @@
 
 ## 当前状态（2026-12-09）
 
-阶段：**M4 完成、M5 进行中（v0.6.0）**。三个场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
-spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5 份示例已就位。
+阶段：**M4 完成、M5 进行中（v0.6.1）**。三个场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
+spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5 份示例已就位；
+作业状态可从菜单或脚本查询（v0.6.1）。
 
 已实测求解通过的作业：三点弯 PLA（17k 节点，11 s）、TPU 拉伸（C3D8RH 混合单元，
 48 增量，182 s，**COMPLETED SUCCESSFULLY**）、TPU 压缩（49 s，COMPLETED）。
@@ -36,7 +37,10 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
   `APPROX_PUNCH_STRIP` / `APPROX_SUPPORT_EDGE` / `APPROX_HYBRID_ELEMENTS`。
 - `simspec_executor.py`（CAE 内）：`execute_plan(plan)`、`write_inp(model, job)`。
 - GUI→内核建模通路：对话框勾选 → `simspec_kernel_cmd.run(spec, build=True)`（同一套 build_plan + execute_plan）。
-- 回归脚本：`tests/build_inp_noGUI.py`、`tests/run_cae_build.ps1`（四用例，含 kernel 通路）、`tests/dump_specs.py`。
+- 作业状态：`simspec_job.read_status/render_status`（纯 Python，读 `.sta/.dat/.msg/.odb/.lck`），
+  内核命令记录 `lastJobDir/lastJobName` 并回传 `paths["status"]`；菜单「查看作业状态…」只读展示。
+- 回归脚本：`tests/build_inp_noGUI.py`、`tests/run_cae_build.ps1`（四用例，含 kernel 通路）、`tests/dump_specs.py`、
+  `tests/status_roundtrip_noGUI.py`（建模→提交→轮询到 COMPLETED）。
 
 **M4 示例与手册**（完成）
 - `examples/`：`pla_tensile`、`tpu_tensile`、`pla_compression`、`tpu_compression`、`pla_bending`（由 `tools/make_examples.py` 从 catalog 生成，schema 校验 0 issue）。
@@ -46,7 +50,7 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 
 **M5 打包**（进行中）
 - `tools/install.ps1`：两种目录布局自适应、升级前备份 `simspec.bak-<timestamp>`、打印版本。
-- `tools/uninstall.ps1`、`tools/package.ps1`（`dist/simspec-0.6.0.zip` 已构建，含插件/安装脚本/文档/示例）。
+- `tools/uninstall.ps1`、`tools/package.ps1`（`dist/simspec-0.6.0.zip` 已构建，含插件/安装脚本/文档/示例；0.6.1 待重打包）。
 - `README.en.md`（英文主 README）、`docs/COMPAT.md`（版本矩阵）、`docs/市场描述.md`。
 - 安装脚本已实测备份路径；安装副本自检 7/7。
 
@@ -61,17 +65,19 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 | `test_catalog.py` | 19/19 |
 | `test_model_ops.py` | 通过（含混合单元 2 例） |
 | `test_kernel_cmd.py` | 通过 |
+| `test_job.py` | 11/11（五状态、进度、失败首行、中英渲染） |
 | `test_config.py` | 8/8 |
 | `test_output.py` | 11/11 |
 | `test_installed_copy.py`（已安装副本自检） | 7/7 |
 | `test_registration_stub.py` | 通过（含 build/submit 开关断言） |
 | `tests/run_cae_build.ps1`（CAE 内三场景 + kernel 通路） | 4/4 通过 |
+| `tests/status_roundtrip_noGUI.py`（CAE 内提交+轮询） | 通过（21 增量，COMPLETED，odb 存在） |
 
 ## 未完成 / 已知问题
 
 - [ ] **CAE 2024 GUI 实测仍未做**（会占 license，且需人在电脑前）：确认菜单入口、对话框可开、勾选"生成模型"后
       在 `%USERPROFILE%\.simspec\out` 得到四件套 + `SimSpec-<n>.inp`。
-- [ ] **作业进度监控**（`job.status` 轮询、进度条、完成后提示 ODB 路径）未做；目前只有 `job.submit()`。
+- [ ] **作业监控只做到"状态查询"**：没有进度条/自动刷新/完成后弹窗提示 ODB；GUI 里仍是手动重开菜单。
 - [ ] 对话框内场景下拉切换、材料目录一键套用、可编辑表格控件（AFX 事件需实测）。
 - [ ] 程序化图标未制作；工具栏按钮未加。
 - [ ] `team/` 目录下的常驻团队工件仍为空（ROSTER/任务板等）。
@@ -83,7 +89,7 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 
 1. **需用户在电脑前**：开一次 CAE 2024 GUI，点验菜单/对话框/勾选建模（清单见下"待人工操作"）。
 2. License 决策（用户拍板）→ 写 LICENSE → GitHub 建仓/Release 上传（需用户账号）。
-3. 作业监控（`job.status` 轮询 + 进度提示）与失败回滚提示。
+3. 作业监控增强（进度条、自动刷新、完成后提示 ODB）与失败回滚提示。
 4. 可选 GUI 增强：场景下拉、材料一键套用、可编辑表格、程序化图标。
 5. M6：2021–2023 兼容逐条点亮。
 

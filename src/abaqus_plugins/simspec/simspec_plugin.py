@@ -19,6 +19,7 @@ import simspec_meta  # noqa: E402
 import simspec_schema  # noqa: E402
 from simspec_gui_form import SimSpecForm  # noqa: E402
 from simspec_gui_settings import SimSpecSettingsForm  # noqa: E402
+from simspec_gui_status import SimSpecStatusForm  # noqa: E402
 
 # CAE modules in which the menu entries stay visible.
 _APPLICABLE_MODULES = [
@@ -29,15 +30,15 @@ _APPLICABLE_MODULES = [
 _DESCRIPTION = (
     "SimSpec 仿真规格助手：把自然语言仿真需求转成可校验的仿真规格（spec），"
     "再确定性构建 Abaqus 模型。\n\n"
-    "当前为 M2：三个场景（单轴拉伸/单轴压缩/三点弯曲）、材料与模型目录、"
-    "schema 驱动参数界面、确定性校验、prompt 与建模步骤生成。"
+    "当前版本：三个场景（单轴拉伸/单轴压缩/三点弯曲）、材料与模型目录、"
+    "schema 驱动参数界面、确定性校验、prompt 与建模步骤、模型生成与作业状态。"
 )
 _DESCRIPTION_EN = (
     "SimSpec turns a plain-language simulation request into a validated spec, "
     "then a deterministic Abaqus model.\n\n"
-    "M2: three scenarios (uniaxial tension, uniaxial compression, three-point "
-    "bending), a material/model catalog, schema-driven forms, deterministic "
-    "validation, and prompt + model-build plan generation."
+    "Current release: three scenarios (uniaxial tension, uniaxial compression, "
+    "three-point bending), a material/model catalog, schema-driven forms, "
+    "deterministic validation, prompt + build plan, model build and job status."
 )
 
 _SETTINGS_DESCRIPTION = "设置语言、输出目录与 Schema 目录。"
@@ -70,6 +71,8 @@ def register():
                                        description))
     _register_button(toolset, SimSpecSettingsForm(toolset),
                      tr("SimSpec 设置"), tr(_SETTINGS_DESCRIPTION))
+    _register_button(toolset, SimSpecStatusForm(toolset),
+                     tr("查看作业状态…"), tr("读取最近一次建模的作业状态与进度。"))
     return toolset
 
 
