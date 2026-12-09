@@ -8,11 +8,14 @@ Convention
 
 Language resolution order
 -------------------------
-1. ``SIMS PEC_LANG``-style environment variable ``SIMSPEC_LANG`` (``zh`` / ``en``).
-2. M1 will read ``%USERPROFILE%\\.simspec\\settings.json``.
-3. Default: ``zh``.
+1. Environment variable ``SIMSPEC_LANG`` (``zh`` / ``en``): explicit override.
+2. ``%USERPROFILE%\\.simspec\\settings.json`` when it carries a valid value.
+3. Default: ``zh``, unless the ANSI code page of the process cannot encode
+   Chinese UI text; then the GUI falls back to ``en`` (see
+   :func:`locale_supports_chinese`).
 """
 
+import locale
 import os
 import sys
 
@@ -20,6 +23,22 @@ _DEFAULT_LANG = "zh"
 _SUPPORTED = ("zh", "en")
 
 _state = {"lang": None}
+
+
+def locale_supports_chinese():
+    """Return True when the ANSI code page of this process can carry Chinese.
+
+    Abaqus/CAE hands plug-in UI strings to the GUI toolkit through the ANSI
+    code page (``locale.getpreferredencoding``); on an English-locale Windows
+    (cp1252) a Chinese dialog title aborts the GUI process (v0.6.2).  Dialog
+    code therefore only uses Chinese widget text when this returns True.
+    """
+    try:
+        encoding = locale.getpreferredencoding(False) or "ascii"
+        u"仿真".encode(encoding)
+        return True
+    except Exception:
+        return False
 
 #: msgid (Chinese) -> English text.
 _EN = {
@@ -40,6 +59,7 @@ _EN = {
     "设置语言、输出目录与 Schema 目录。":
         "Change the language, output folder and schema folder.",
     "语言": "Language",
+    "中文": "Chinese",
     "单位制": "Unit system",
     "日志级别": "Log level",
     "输出目录": "Output folder",
@@ -48,6 +68,14 @@ _EN = {
     "输出目录留空表示 %USERPROFILE%\\.simspec\\out。语言修改重启 CAE 后完全生效。":
         "Leave the output folder empty to use %USERPROFILE%\\.simspec\\out. "
         "A language change takes full effect after restarting CAE.",
+    "当前 Windows 非 Unicode 代码页不支持中文界面：界面自动使用 English，spec、prompt 与报告内容不受影响。":
+        "The non-Unicode code page of this Windows cannot carry a Chinese UI: the "
+        "interface uses English automatically; spec, prompt and reports stay unaffected.",
+    "界面文字固定为 English：Abaqus 按系统 ANSI 代码页转换控件文本，"
+    "非 ASCII 会终止 CAE。上面的语言只影响 spec、prompt 与报告内容。":
+        "Widget text stays English: Abaqus encodes it with the Windows ANSI code "
+        "page and non-ASCII text aborts CAE. The language above controls spec, "
+        "prompt and report content only.",
     "参数由 schema 驱动（%s）：共 %d 个参数组、%d 个参数；改 JSON 即可增删字段。":
         "Parameters come from the schema (%s): %d groups, %d fields; "
         "edit the JSON to add or remove fields.",
@@ -109,8 +137,12 @@ def _detect_language():
     except Exception:  # settings are optional; never block start-up
         stored = None
     if stored in _SUPPORTED:
-        return stored
-    return _DEFAULT_LANG
+        lang = stored
+    else:
+        lang = _DEFAULT_LANG
+    if lang == "zh" and not locale_supports_chinese():
+        return "en"  # ANSI code page cannot carry Chinese widget text
+    return lang
 
 
 def tr(msgid):
@@ -129,6 +161,64 @@ def trf(msgid, *args):
         return text % args
     except (TypeError, ValueError):
         return text
+
+
+GUI_LANG_ENV = "SIMSPEC_GUI_LANG"
+
+
+def get_gui_language():
+    """Language used for AFX widget text.
+
+    The Abaqus GUI toolkit converts widget strings through the Windows ANSI
+    code page.  On a machine whose non-Unicode locale is not Chinese (this one
+    is English / cp1252) any non-ASCII widget text aborts CAE, even when
+    Python's own locale says ``cp936``.  GUI text therefore defaults to
+    English; content (spec, prompt, report) is not affected.
+
+    Set ``SIMSPEC_GUI_LANG=zh`` on a Chinese-locale machine to get a Chinese
+    interface.
+    """
+    value = os.environ.get(GUI_LANG_ENV, "").strip().lower()
+    if value in _SUPPORTED:
+        return value
+    return "en"
+
+
+def gui_tr(msgid):
+    """Translate a msgid for use in a GUI widget (ASCII-safe by default)."""
+    if get_gui_language() == "en":
+        return _EN.get(msgid, msgid)
+    return msgid
+
+
+def gui_trf(msgid, *args):
+    """``gui_tr`` plus ``%``-formatting."""
+    text = gui_tr(msgid)
+    if not args:
+        return text
+    try:
+        return text % args
+    except (TypeError, ValueError):
+        return text
+
+
+def gui_safe(text, fallback):
+    """Return ``text`` only when the ANSI widget encoder can carry it.
+
+    Widget text that the Windows ANSI code page cannot encode aborts CAE, so
+    any label coming from data (schemas, user catalogs) is funnelled through
+    here; ``fallback`` (an id or a code) is shown instead of killing the GUI.
+    """
+    try:
+        (text or "").encode("ascii")
+        return text or fallback
+    except UnicodeEncodeError:
+        pass
+    try:
+        (fallback or "").encode("ascii")
+        return fallback
+    except UnicodeEncodeError:
+        return "?"
 
 
 _CONSOLE = {"fixed": False}

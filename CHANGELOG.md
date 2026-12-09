@@ -3,6 +3,28 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.6.3] - 2026-12-09
+
+### Fixed
+
+- **点场景菜单后 CAE 消失**：`AFXDataDialog` 子控件里的 `AFXStringKeyword(form, ...)`
+  以表单为父对象创建，Abaqus 返回 NULL 并抛 `SystemError: new_AFXStringKeyword
+  returned NULL`，GUI 进程直接终止。关键字现在挂在 `AFXGuiCommand` 上、带
+  `isRequired=True`（官方 `plate_plugin.py` 写法），场景对话框、设置对话框均已修复。
+- **中文控件文本会杀掉 GUI**：Abaqus 按 Windows 非 Unicode 代码页（本机 cp1252）
+  转换控件字符串，非 ASCII 即 `Failed to encode Unicode object to locale`。界面文字
+  改为固定 ASCII（默认英文），`spec`、`prompt`、报告内容语言不受影响；可用
+  `SIMSPEC_GUI_LANG=zh` 在中文代码页机器上恢复中文界面。
+- `AFXComboBox.setCurrentItem` 只接受整数索引：枚举控件与设置对话框改按索引读写，
+  取文本用 `getItemText(index)`。
+- 设置对话框的 schema/输出目录关键字同样改挂 `AFXGuiCommand`，保存逻辑不变。
+
+### Added
+
+- `tests/test_gui_strings.py`：校验所有 GUI msgid 的英文译文与三个 schema 的英文
+  标签都是 ASCII，防止再次把非 ASCII 文本塞进控件。
+- `simspec_i18n.gui_tr/gui_trf/gui_safe`：GUI 文本专用翻译与 ASCII 兜底。
+
 ## [0.6.2] - 2026-12-09
 
 ### Fixed

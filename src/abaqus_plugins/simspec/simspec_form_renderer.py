@@ -9,8 +9,23 @@ without any implicit conversion (widget getters already return typed values).
 from abaqusGui import *
 from abaqusConstants import *
 
+import os
+
+import simspec_i18n as i18n
+
 _COUNTER = [0]
 _NCOLS = 14
+
+
+def _trace(message):
+    path = os.environ.get("SIMSPEC_TRACE")
+    if not path:
+        return
+    try:
+        with open(path, "a") as handle:
+            handle.write(message + "\n")
+    except Exception:
+        pass
 
 
 def _kw_name():
@@ -18,8 +33,15 @@ def _kw_name():
     return "simspec_kw_%d" % _COUNTER[0]
 
 
+def _safe_gui(text, fallback, lang):
+    """Widget text is ASCII-only when the GUI language is English."""
+    if lang == "en":
+        return i18n.gui_safe(text, fallback)
+    return text
+
+
 def _label(field, lang):
-    text = field.label(lang)
+    text = _safe_gui(field.label(lang), field.get("id"), lang)
     unit = field.get("unit")
     if unit:
         text = "%s [%s]" % (text, unit)
@@ -43,16 +65,19 @@ class Control(object):
             self._setter(value)
 
 
-def _text_control(form, parent, field, value, lang):
-    kw = AFXStringKeyword(form, _kw_name())
+def _text_control(form, parent, field, value, lang, keyword=None):
+    kw = keyword if keyword is not None else AFXStringKeyword(form, _kw_name())
     widget = AFXTextField(parent, _NCOLS, _label(field, lang), kw, 0)
     if value is not None:
         widget.setText(str(value))
     return Control(field, widget, lambda: kw.getValue(), lambda v: widget.setText(str(v)))
 
 
-def _number_control(form, parent, field, value, lang, is_int):
-    kw = AFXIntKeyword(form, _kw_name()) if is_int else AFXFloatKeyword(form, _kw_name())
+def _number_control(form, parent, field, value, lang, is_int, keyword=None):
+    if keyword is not None:
+        kw = keyword
+    else:
+        kw = AFXIntKeyword(form, _kw_name()) if is_int else AFXFloatKeyword(form, _kw_name())
     flags = AFXTEXTFIELD_INTEGER if is_int else AFXTEXTFIELD_FLOAT
     widget = AFXTextField(parent, _NCOLS, _label(field, lang), kw, 0, flags)
 
@@ -69,8 +94,8 @@ def _number_control(form, parent, field, value, lang, is_int):
     return Control(field, widget, get, lambda v: widget.setText(str(v)))
 
 
-def _bool_control(form, parent, field, value, lang):
-    kw = AFXIntKeyword(form, _kw_name())
+def _bool_control(form, parent, field, value, lang, keyword=None):
+    kw = keyword if keyword is not None else AFXIntKeyword(form, _kw_name())
     kw.setValue(1 if value else 0)
     widget = FXCheckButton(parent, _label(field, lang), kw, 0)
     widget.setCheck(1 if value else 0)
@@ -79,8 +104,9 @@ def _bool_control(form, parent, field, value, lang):
 
 
 def choice_label(choice, lang):
-    return (choice.get("labelEn") if lang == "en" else choice.get("label")) \
+    text = (choice.get("labelEn") if lang == "en" else choice.get("label")) \
         or choice.get("value")
+    return _safe_gui(text, choice.get("value"), lang)
 
 
 def label_for_value(choices, value, lang):
@@ -97,26 +123,41 @@ def value_for_label(choices, label, lang):
     return label
 
 
-def _enum_control(form, parent, field, value, lang):
-    kw = AFXStringKeyword(form, _kw_name())
+def _enum_control(form, parent, field, value, lang, keyword=None):
+    kw = keyword if keyword is not None else AFXStringKeyword(form, _kw_name())
     choices = field.get("choices") or []
     nvis = max(3, min(len(choices), 8))
     widget = AFXComboBox(parent, _NCOLS, nvis, _label(field, lang), kw, 0)
     for choice in choices:
         widget.appendItem(choice_label(choice, lang))
-    initial = label_for_value(choices, value, lang)
-    if initial is not None:
-        widget.setCurrentItem(initial)
-    return Control(field, widget,
-                   lambda: value_for_label(choices, widget.getCurrentItem(), lang),
-                   lambda v: widget.setCurrentItem(label_for_value(choices, v, lang)))
+    index = 0
+    for position, choice in enumerate(choices):
+        if choice.get("value") == value:
+            index = position
+            break
+    if choices:
+        widget.setCurrentItem(index)
+
+    def get():
+        current = widget.getCurrentItem()
+        if isinstance(current, int) and 0 <= current < len(choices):
+            return choices[current].get("value")
+        return None
+
+    def set_(new_value):
+        for position, choice in enumerate(choices):
+            if choice.get("value") == new_value:
+                widget.setCurrentItem(position)
+                return
+
+    return Control(field, widget, get, set_)
 
 
 def _table_control(form, parent, field, value, lang):
     rows = value if isinstance(value, list) else []
     tip = (u"%s：%d 行（M1 只读预览，表格编辑在 M2 提供）"
            if lang != "en" else "%s: %d rows (read-only in M1, editing lands in M2)")
-    widget = AFXNote(parent, tip % (field.label(lang), len(rows)))
+    widget = AFXNote(parent, tip % (_label(field, lang), len(rows)))
     for row in rows[:3]:
         if isinstance(row, list):
             cells = [("%g" % cell) if isinstance(cell, float) else str(cell) for cell in row]
@@ -124,18 +165,19 @@ def _table_control(form, parent, field, value, lang):
     return Control(field, widget, lambda: list(rows), lambda v: None)
 
 
-def create_control(form, parent, field, value, lang="zh"):
+def create_control(form, parent, field, value, lang="zh", keyword=None):
     field_type = field.get("type")
+    _trace("control %s type=%s" % (field.get("id"), field_type))
     if field_type == "text":
-        return _text_control(form, parent, field, value, lang)
+        return _text_control(form, parent, field, value, lang, keyword)
     if field_type == "int":
-        return _number_control(form, parent, field, value, lang, True)
+        return _number_control(form, parent, field, value, lang, True, keyword)
     if field_type == "float":
-        return _number_control(form, parent, field, value, lang, False)
+        return _number_control(form, parent, field, value, lang, False, keyword)
     if field_type == "bool":
-        return _bool_control(form, parent, field, value, lang)
+        return _bool_control(form, parent, field, value, lang, keyword)
     if field_type == "enum":
-        return _enum_control(form, parent, field, value, lang)
+        return _enum_control(form, parent, field, value, lang, keyword)
     if field_type == "table":
         return _table_control(form, parent, field, value, lang)
     raise ValueError("unsupported field type: %r" % (field_type,))
@@ -151,9 +193,14 @@ class FormRenderer(object):
 
     def build_section(self, section, parent, spec):
         body = spec.get(section.id) or {}
-        controls = [create_control(self.form, parent, field,
-                                   body.get(field.get("id")), self.lang)
-                    for field in section.fields]
+        controls = []
+        keywords = getattr(self.form, "field_keywords", {})
+        for field in section.fields:
+            _trace("build %s.%s" % (section.id, field.get("id")))
+            controls.append(create_control(
+                self.form, parent, field, body.get(field.get("id")), self.lang,
+                keywords.get((section.id, field.get("id")))))
+            _trace("done %s.%s" % (section.id, field.get("id")))
         self.controls[section.id] = controls
         return controls
 

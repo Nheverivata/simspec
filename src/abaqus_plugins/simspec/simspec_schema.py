@@ -93,6 +93,7 @@ class Schema(object):
         self.title = doc.get("title") or self.id
         self.title_en = doc.get("titleEn") or self.title
         self.description = doc.get("description") or ""
+        self.description_en = doc.get("descriptionEn") or self.description
         self.unit_system = doc.get("unitSystem")
         self.sections = [Section(s) for s in doc["sections"]]
         self.checks = list(doc.get("checks") or [])

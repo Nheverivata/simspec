@@ -89,7 +89,7 @@ def main():
     check("enum combo lists translated choices",
           form_control.widget.items == [u"哑铃形", u"矩形"], form_control.widget.items)
     check("enum combo starts on the spec value",
-          form_control.widget.getCurrentItem() == u"哑铃形",
+          form_control.widget.getItemText(form_control.widget.getCurrentItem()) == u"哑铃形",
           form_control.widget.getCurrentItem())
 
     table = controls[("material", "plasticTable")]
@@ -130,7 +130,8 @@ def main():
           controls2[("material", "youngsModulus")].widget.labelText,
           controls2[("material", "youngsModulus")].widget.labelText)
     check("english enum labels are used",
-          controls2[("specimen", "form")].widget.getCurrentItem() == "Dogbone",
+          controls2[("specimen", "form")].widget.getItemText(
+              controls2[("specimen", "form")].widget.getCurrentItem()) == "Dogbone",
           controls2[("specimen", "form")].widget.getCurrentItem())
 
     try:

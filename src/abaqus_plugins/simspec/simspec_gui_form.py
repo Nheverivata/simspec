@@ -18,6 +18,17 @@ from simspec_gui_dialog import SimSpecDialog
 
 DEFAULT_SCHEMA = "tensile_uniaxial"
 
+#: Field type id -> AFX keyword class. Booleans ride on an integer keyword.
+_KEYWORD_TYPES = {"int": AFXIntKeyword, "bool": AFXIntKeyword, "float": AFXFloatKeyword}
+
+
+def _new_keyword(command, section_id, field):
+    # AFX keywords belong to an AFXGuiCommand (official examples do the same);
+    # keywords created on the form itself make the C++ constructor return NULL.
+    name = ("%s_%s" % (section_id, field.id)).replace("-", "_")
+    factory = _KEYWORD_TYPES.get(field.type_id, AFXStringKeyword)
+    return factory(command, name, TRUE)
+
 
 class SimSpecForm(AFXForm):
     """Entry form created once per CAE session by ``simspec_plugin``."""
@@ -30,6 +41,25 @@ class SimSpecForm(AFXForm):
         self.dialog = None
         self.build_on_ok = False
         self.submit_on_ok = False
+        # AFX command that owns the field keywords; the command string is
+        # overridden below, so AFX must not collect keywords into it.
+        self.cmd = AFXGuiCommand(self, "run", "simspec_kernel_cmd")
+        self.field_keywords = {}
+        self._create_keywords()
+
+    def _create_keywords(self):
+        """Create every AFX keyword up-front, before any dialog is built.
+
+        AFX keywords must be created on an ``AFXGuiCommand``; asking the C++
+        side for a new one on the form (or while a dialog is being built)
+        returns NULL without an exception on this build.
+        """
+        for section in self.schema.sections:
+            for field in section.fields:
+                if field.type_id == "table":
+                    continue  # tables are read-only previews for now
+                self.field_keywords[(section.id, field.id)] = _new_keyword(
+                    self.cmd, section.id, field)
 
     def getFirstDialog(self):
         self.dialog = SimSpecDialog(self)

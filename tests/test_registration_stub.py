@@ -53,7 +53,7 @@ def main():
         form = kw.get("object")
         forms[form.schema.id] = form
         check("button text names scenario %s" % form.schema.id,
-              form.schema.title in kw.get("buttonText", ""),
+              form.schema.title_en in kw.get("buttonText", ""),
               kw.get("buttonText"))
         check("version propagated for %s" % form.schema.id,
               bool(kw.get("version")), kw.get("version"))
@@ -64,7 +64,7 @@ def main():
 
     check("all schema files are registered", set(forms) == set(schema_ids),
           sorted(forms))
-    check("settings button is last", "设置" in settings_kw.get("buttonText", ""),
+    check("settings button is last", "Settings" in settings_kw.get("buttonText", ""),
           settings_kw.get("buttonText"))
 
     temp = tempfile.mkdtemp(prefix="simspec_reg_")
@@ -75,7 +75,7 @@ def main():
         form = forms["tensile_uniaxial"]
         dialog = form.getFirstDialog()
         check("dialog title names the scenario",
-              isinstance(dialog.title, str) and "单轴拉伸" in dialog.title,
+              isinstance(dialog.title, str) and "Uniaxial tension" in dialog.title,
               dialog.title)
         check("dialog uses OK|CANCEL",
               dialog.flags == (abaqusGui.AFXDataDialog.OK
@@ -123,7 +123,7 @@ def main():
         sform = settings_kw.get("object")
         sdlg = sform.getFirstDialog()
         check("settings dialog title",
-              sdlg.title == simspec_i18n.tr("SimSpec 设置"), sdlg.title)
+              sdlg.title == simspec_i18n.gui_tr("SimSpec 设置"), sdlg.title)
         sdlg.processUpdates()
         check("settings are saved",
               simspec_config.get("language") in ("zh", "en"),
@@ -133,14 +133,14 @@ def main():
 
         status_form = status_kw.get("object")
         check("status button names the job status",
-              "作业状态" in status_kw.get("buttonText", ""),
+              "status" in status_kw.get("buttonText", "").lower(),
               status_kw.get("buttonText"))
         empty_dialog = status_form.getFirstDialog()
         check("status dialog title",
-              empty_dialog.title == simspec_i18n.tr("SimSpec 作业状态"),
+              empty_dialog.title == simspec_i18n.gui_tr("SimSpec 作业状态"),
               empty_dialog.title)
         check("status dialog explains the empty case",
-              "还没有最近建模的作业" in empty_dialog.status_text,
+              "No job has been built yet" in empty_dialog.status_text,
               empty_dialog.status_text)
 
         simspec_config.set_value("lastJobDir", temp)
@@ -154,10 +154,10 @@ def main():
         filled_dialog = filled_form.getFirstDialog()
         check("status dialog summarises the last job",
               "JobDemo" in filled_dialog.status_text
-              and "完成" in filled_dialog.status_text,
+              and "completed" in filled_dialog.status_text,
               filled_dialog.status_text)
         check("status dialog names the job folder",
-              filled_dialog.status_text.count("作业目录") == 1,
+              filled_dialog.status_text.count("Job folder") == 1,
               filled_dialog.status_text)
     finally:
         simspec_config.set_app_dir(old)

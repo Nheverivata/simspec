@@ -8,8 +8,23 @@ mirror the subset used by the official 2024 examples (see ``docs/ARCH.md`` §1).
 LAYOUT_FILL_X = 0x0001
 LAYOUT_FILL_Y = 0x0002
 FRAME_GROOVE = 0x0004
+TRUE = 1
+FALSE = 0
 
 CALLS = []
+
+
+class AFXGuiCommand(object):
+    """Stand-in for ``AFXGuiCommand``: a kernel function plus its keywords."""
+
+    def __init__(self, form, name, module):
+        self.form = form
+        self.name = name
+        self.module = module
+        self.keywords = []
+
+    def getCommandString(self):
+        return "%s.%s()" % (self.module, self.name)
 
 
 class _Widget(object):
@@ -54,9 +69,10 @@ class AFXNote(_Widget):
 class _Keyword(object):
     """Stand-in for AFX keyword targets (``AFXStringKeyword`` & friends)."""
 
-    def __init__(self, owner, name, *args, **kwargs):
+    def __init__(self, owner, name, required=True, *args, **kwargs):
         self.owner = owner
         self.name = name
+        self.required = required
         self._value = None
 
     def getValue(self):
@@ -98,6 +114,8 @@ class AFXTextField(_Widget):
 
 
 class AFXComboBox(_Widget):
+    """Mirror of the real widget: items are addressed by integer index."""
+
     def __init__(self, parent, ncols, nvis, labelText, tgt, sel=0, *args, **kwargs):
         _Widget.__init__(self, parent)
         self.ncols = ncols
@@ -110,22 +128,26 @@ class AFXComboBox(_Widget):
     def appendItem(self, text):
         self.items.append(text)
 
-    def getCurrentItem(self):
-        return self.items[self._index] if self.items else ""
+    def getItemText(self, index):
+        if 0 <= int(index) < len(self.items):
+            return self.items[int(index)]
+        return ""
 
-    def setCurrentItem(self, text):
-        if text in self.items:
-            self._index = self.items.index(text)
-        if self.tgt is not None and hasattr(self.tgt, "setValue"):
-            self.tgt.setValue(self.getCurrentItem())
+    def getCurrentItem(self):
+        return self._index
 
     def getCurrentIndex(self):
         return self._index
 
-    def setCurrentIndex(self, index):
-        self._index = index
+    def setCurrentItem(self, index):
+        if isinstance(index, str):
+            index = self.items.index(index) if index in self.items else 0
+        self._index = int(index)
         if self.tgt is not None and hasattr(self.tgt, "setValue"):
-            self.tgt.setValue(self.getCurrentItem())
+            self.tgt.setValue(self.getItemText(self._index))
+
+    def setCurrentIndex(self, index):
+        self.setCurrentItem(index)
 
 
 class FXCheckButton(_Widget):

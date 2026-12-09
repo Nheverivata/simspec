@@ -61,32 +61,26 @@ def register():
     # Abaqus echoes registration text through a console stream that defaults to
     # the ANSI code page; UTF-8 keeps Chinese labels from aborting start-up.
     simspec_i18n.make_console_unicode_safe()
-    tr = simspec_i18n.tr
-    lang = simspec_i18n.get_language()
+    # Menu and tooltip text is widget text: keep it ASCII for the reason
+    # documented in simspec_gui_dialog (ANSI conversion aborts CAE).
     toolset = getAFXApp().getAFXMainWindow().getPluginToolset()
     for schema_id in simspec_schema.list_schema_ids():
         schema = simspec_schema.load_schema(schema_id)
-        text = simspec_i18n.console_safe(
-            "SimSpec — %s" % schema.title_for(lang),
-            "SimSpec — %s" % schema.title_for("en"))
-        description = _DESCRIPTION_EN if lang == "en" else _DESCRIPTION
+        text = "SimSpec - " + simspec_i18n.gui_safe(
+            schema.title_for("en"), schema.id)
         description = "%s\n\n%s" % (
-            description, schema.descriptionEn if lang == "en" else schema.description)
-        description = simspec_i18n.console_safe(description, _DESCRIPTION_EN)
+            _DESCRIPTION_EN,
+            simspec_i18n.gui_safe(schema.description_en, schema.id))
         _register_button(toolset, SimSpecForm(toolset, schema_id),
                          text, description)
     _register_button(
         toolset, SimSpecSettingsForm(toolset),
-        simspec_i18n.console_safe(tr("SimSpec 设置"), "SimSpec Settings"),
-        simspec_i18n.console_safe(
-            tr(_SETTINGS_DESCRIPTION),
-            "Change the language, output folder and schema folder."))
+        simspec_i18n.gui_tr("SimSpec 设置"),
+        "Change the content language, output folder and schema folder.")
     _register_button(
         toolset, SimSpecStatusForm(toolset),
-        simspec_i18n.console_safe(tr("查看作业状态…"), "Job Status..."),
-        simspec_i18n.console_safe(
-            tr("读取最近一次建模的作业状态与进度。"),
-            "Read status and progress of the latest build job."))
+        simspec_i18n.gui_tr("查看作业状态…"),
+        "Read status and progress of the latest build job.")
     return toolset
 
 

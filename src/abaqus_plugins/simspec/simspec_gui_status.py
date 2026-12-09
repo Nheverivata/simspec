@@ -29,19 +29,19 @@ class SimSpecStatusForm(AFXForm):
 
 class SimSpecStatusDialog(AFXDataDialog):
     def __init__(self, form):
-        AFXDataDialog.__init__(self, form, i18n.tr("SimSpec 作业状态"), self.OK)
+        AFXDataDialog.__init__(self, form, i18n.gui_tr("SimSpec 作业状态"), self.OK)
         settings = config.load()
         job_dir = settings.get("lastJobDir") or ""
         job_name = settings.get("lastJobName") or ""
         if job_dir and job_name:
             status = simspec_job.read_status(job_dir, job_name)
-            text = simspec_job.render_status(status, i18n.get_language())
+            text = simspec_job.render_status(status, i18n.get_gui_language())
         else:
-            text = i18n.tr("还没有最近建模的作业：先在任一场景对话框点 OK 建模。")
+            text = i18n.gui_tr("还没有最近建模的作业：先在任一场景对话框点 OK 建模。")
         self.status_text = text
         AFXNote(self, text)
         if job_dir and job_name:
-            folder_line = i18n.trf("作业目录：%s", job_dir)
+            folder_line = i18n.gui_trf("作业目录：%s", job_dir)
             self.status_text += "\n" + folder_line
             AFXNote(self, folder_line)
-        AFXNote(self, i18n.tr("重新打开本菜单可刷新状态。"))
+        AFXNote(self, i18n.gui_tr("重新打开本菜单可刷新状态。"))
