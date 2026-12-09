@@ -3,6 +3,24 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.6.2] - 2026-12-09
+
+### Fixed
+
+- **CAE 启动即崩溃**（控制台 `Failed to encode Unicode object to locale` → `Abaqus/CAE GUI
+  exited with an error`）：Abaqus 用系统 ANSI 代码页（英文机 cp1252）回显插件注册文本，
+  中文菜单名编码失败直接终止 GUI 进程。插件注册前现在把 `stdout/stderr` 切到
+  UTF-8（`errors="replace"`），并新增 `console_safe()` 在流仍不支持非 ASCII 时自动
+  退到英文菜单/描述，保证 CAE 一定能启动。`tests/test_i18n_console.py` 覆盖 cp1252 回退。
+- 英文界面下插件菜单描述仍显示中文（`tr(_DESCRIPTION)` 没有英文条目）；现在按语言显式选择。
+- `tools/install.ps1` 把旧版本备份放在 `%USERPROFILE%\abaqus_plugins` 搜索路径内，
+  Abaqus 会把 `simspec.bak-*/simspec_plugin.py` 当额外插件重复注册；备份改到
+  `%USERPROFILE%\simspec_backups\`，并自动把搜索路径内遗留的备份移走。
+
+### Added
+
+- `tests/rebuild_noGUI.py` 之外补充 `tests/test_i18n_console.py`（5 项编码回退单测）。
+
 ## [0.6.1] - 2026-12-09
 
 ### Added

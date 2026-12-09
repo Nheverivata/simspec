@@ -5,9 +5,9 @@
 
 ## 当前状态（2026-12-09）
 
-阶段：**M4 完成、M5 进行中（v0.6.1）**。三个场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
+阶段：**M4 完成、M5 进行中（v0.6.2）**。三个场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
 spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5 份示例已就位；
-作业状态可从菜单或脚本查询（v0.6.1）。
+作业状态可从菜单或脚本查询（v0.6.1）；CAE 启动崩溃已修复并真机验证（v0.6.2）。
 
 已实测求解通过的作业：三点弯 PLA（17k 节点，11 s）、TPU 拉伸（C3D8RH 混合单元，
 48 增量，182 s，**COMPLETED SUCCESSFULLY**）、TPU 压缩（49 s，COMPLETED）。
@@ -48,13 +48,27 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 - 作业提交勾选：`submit_on_ok` → `kernel_cmd.run(..., submit=True)` → `job.submit()`。
 - `docs/使用手册.md`（安装、流程、字段、近似、边界、FAQ、扩展）；README 增加"三分钟上手"。
 
+**v0.6.2 CAE 启动崩溃修复**（完成，真机验证）
+- 现象：启动 CAE 即 `Failed to encode Unicode object to locale` → `Abaqus/CAE GUI exited with an error`。
+- 根因（GUI 进程内 dump）：`stdout.encoding="1252"`、`stderr.encoding=null`、`locale=('English_United States','1252')`；
+  Abaqus 把插件注册文本（菜单名/工具提示）经 cp1252 stdout 回显，中文编码失败终止进程。
+- 修复：`simspec_i18n.make_console_unicode_safe()` 在注册前把 stdout/stderr `reconfigure(utf-8, errors="replace")`；
+  新增 `console_safe(text, fallback)` 按流编码选择中文或英文，保证任何机器都能启动。
+- 验证：清空插件目录后 CAE 正常；装回插件（中文菜单）后 CAE 正常弹出（2026-12-09 13:57 真机）。
+- 顺带修正：英文界面菜单描述曾固定中文；`install.ps1` 备份移出插件搜索路径（避免备份被当插件重复加载）。
+- 新增 `tests/test_i18n_console.py`（5 项）。
+
+## 测试矩阵（v0.6.2）
+
+完整结果见下方“测试现状”表；v0.6.2 新增 `test_i18n_console.py`（5/5）。
+
 **M5 打包**（进行中）
 - `tools/install.ps1`：两种目录布局自适应、升级前备份 `simspec.bak-<timestamp>`、打印版本。
-- `tools/uninstall.ps1`、`tools/package.ps1`（`dist/simspec-0.6.0.zip` 已构建，含插件/安装脚本/文档/示例；0.6.1 待重打包）。
+- `tools/uninstall.ps1`、`tools/package.ps1`（`dist/simspec-0.6.1.zip` 已构建，含插件/安装脚本/文档/示例；0.6.2 待重打包）。
 - `README.en.md`（英文主 README）、`docs/COMPAT.md`（版本矩阵）、`docs/市场描述.md`。
 - 安装脚本已实测备份路径；安装副本自检 7/7。
 
-## 测试现状（`D:\SIMULIA\Commands\abaqus.bat python tests\<file>`）
+## 测试现状（v0.6.2，`D:\SIMULIA\Commands\abaqus.bat python tests\<file>`）
 
 | 测试 | 结果 |
 | --- | --- |
@@ -66,6 +80,7 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 | `test_model_ops.py` | 通过（含混合单元 2 例） |
 | `test_kernel_cmd.py` | 通过 |
 | `test_job.py` | 11/11（五状态、进度、失败首行、中英渲染） |
+| `test_i18n_console.py` | 5/5（cp1252 菜单回退，v0.6.2） |
 | `inp_snapshot.py` | 三场景 plan 快照一致 |
 | `test_config.py` | 8/8 |
 | `test_output.py` | 11/11 |
@@ -77,8 +92,8 @@ spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5
 
 ## 未完成 / 已知问题
 
-- [ ] **CAE 2024 GUI 实测仍未做**（会占 license，且需人在电脑前）：确认菜单入口、对话框可开、勾选"生成模型"后
-      在 `%USERPROFILE%\.simspec\out` 得到四件套 + `SimSpec-<n>.inp`。
+- [ ] **CAE 2024 GUI 实测**：0.6.2 已真机确认 CAE 能启动并加载中文菜单（2026-12-09 13:57）；
+      仍待人工点开对话框、勾选“生成模型”，确认 `%USERPROFILE%\.simspec\out` 得到四件套 + `.inp`，并确认对话框中文渲染正常。
 - [ ] **作业监控只做到"状态查询"**：没有进度条/自动刷新/完成后弹窗提示 ODB；GUI 里仍是手动重开菜单。
 - [ ] 对话框内场景下拉切换、材料目录一键套用、可编辑表格控件（AFX 事件需实测）。
 - [ ] 程序化图标未制作；工具栏按钮未加。

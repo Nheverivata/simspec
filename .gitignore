@@ -6,6 +6,7 @@ __pycache__/
 
 # Abaqus working files (keep out of the repo unless deliberately added as fixtures)
 abaqus.rpy*
+save_abaqus*.rec*
 *.cae
 *.odb
 *.dat

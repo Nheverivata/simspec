@@ -5,8 +5,9 @@
 .DESCRIPTION
   Default target is the user-level directory %USERPROFILE%\abaqus_plugins,
   which Abaqus searches automatically for every release.  An existing
-  installation is renamed to simspec.bak-<timestamp> before the copy, so a
-  failed upgrade can always be rolled back.
+  installation is renamed to %USERPROFILE%\simspec_backups\simspec.bak-<timestamp>
+  before the copy (never inside the plug-in search path: Abaqus would load
+  every *_plugin.py it finds there, including old backups).
 
   Works both from the git checkout (src\abaqus_plugins\simspec) and from an
   unpacked release archive (abaqus_plugins\simspec).
@@ -54,12 +55,24 @@ if (-not $Target) {
 }
 $dest = Join-Path $Target 'simspec'
 
+$backupHome = Join-Path $env:USERPROFILE 'simspec_backups'
+New-Item -ItemType Directory -Force -Path $backupHome | Out-Null
+
 if ((Test-Path $dest) -and (-not $NoBackup)) {
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-    $backup = Join-Path $Target ("simspec.bak-" + $stamp)
+    $backup = Join-Path $backupHome ("simspec.bak-" + $stamp)
     Write-Host "Backing up previous installation to: $backup"
     Move-Item -LiteralPath $dest -Destination $backup
 }
+
+# Old releases of this script kept backups inside the search path, where CAE
+# loaded them as extra plug-ins.  Move any leftovers out.
+Get-ChildItem -Path $Target -Directory -Filter 'simspec.bak-*' -ErrorAction SilentlyContinue |
+    ForEach-Object {
+        $moved = Join-Path $backupHome $_.Name
+        Write-Host "Moving stray backup out of the plug-in search path: $($_.Name)"
+        Move-Item -LiteralPath $_.FullName -Destination $moved -Force
+    }
 
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 

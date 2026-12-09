@@ -14,6 +14,7 @@ Language resolution order
 """
 
 import os
+import sys
 
 _DEFAULT_LANG = "zh"
 _SUPPORTED = ("zh", "en")
@@ -128,3 +129,47 @@ def trf(msgid, *args):
         return text % args
     except (TypeError, ValueError):
         return text
+
+
+_CONSOLE = {"fixed": False}
+
+
+def make_console_unicode_safe():
+    """Make the CAE console able to carry non-ASCII plug-in text.
+
+    Abaqus/CAE points ``sys.stdout`` at the Windows ANSI code page (``cp1252``
+    on an English install).  Printing a Chinese menu label to that stream
+    aborts GUI start-up with ``Failed to encode Unicode object to locale``.
+    Reconfiguring the stream to UTF-8 with replacement errors keeps the
+    session alive; the console may show mojibake afterwards, the GUI and the
+    kernel are unaffected.
+
+    Returns ``True`` when at least one stream was reconfigured.
+    """
+    if _CONSOLE["fixed"]:
+        return True
+    fixed = False
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name, None)
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+            fixed = True
+        except Exception:  # not a TextIOWrapper (or already detached)
+            pass
+    _CONSOLE["fixed"] = fixed
+    return fixed
+
+
+def console_safe(text, fallback):
+    """Return ``text`` when the console can encode it, else ``fallback``.
+
+    Used for strings handed to the plug-in registrar (menu text, tooltips),
+    which Abaqus echoes through the console stream.
+    """
+    for stream in (getattr(sys, "stdout", None), getattr(sys, "stderr", None)):
+        encoding = getattr(stream, "encoding", None) or "ascii"
+        try:
+            text.encode(encoding)
+        except (UnicodeEncodeError, LookupError):
+            return fallback
+    return text
