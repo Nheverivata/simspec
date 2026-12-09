@@ -67,6 +67,10 @@ class Control(object):
 
 def _text_control(form, parent, field, value, lang, keyword=None):
     kw = keyword if keyword is not None else AFXStringKeyword(form, _kw_name())
+    # The keyword value is what the widget displays: prime it *before* creation,
+    # otherwise the dialog opens with empty boxes (v0.6.3 user report).
+    if value is not None:
+        kw.setValue(str(value))
     widget = AFXTextField(parent, _NCOLS, _label(field, lang), kw, 0)
     if value is not None:
         widget.setText(str(value))
@@ -79,6 +83,8 @@ def _number_control(form, parent, field, value, lang, is_int, keyword=None):
     else:
         kw = AFXIntKeyword(form, _kw_name()) if is_int else AFXFloatKeyword(form, _kw_name())
     flags = AFXTEXTFIELD_INTEGER if is_int else AFXTEXTFIELD_FLOAT
+    if value is not None:
+        kw.setValue(int(value) if is_int else float(value))
     widget = AFXTextField(parent, _NCOLS, _label(field, lang), kw, 0, flags)
 
     def get():
@@ -127,6 +133,10 @@ def _enum_control(form, parent, field, value, lang, keyword=None):
     kw = keyword if keyword is not None else AFXStringKeyword(form, _kw_name())
     choices = field.get("choices") or []
     nvis = max(3, min(len(choices), 8))
+    if choices and value is not None:
+        label = label_for_value(choices, value, lang)
+        if label:
+            kw.setValue(label)
     widget = AFXComboBox(parent, _NCOLS, nvis, _label(field, lang), kw, 0)
     for choice in choices:
         widget.appendItem(choice_label(choice, lang))

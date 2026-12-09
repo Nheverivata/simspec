@@ -110,6 +110,12 @@ class AFXTextField(_Widget):
             self.tgt.setValue(text)
 
     def getText(self):
+        # The real widget displays its keyword value; mirror that so tests catch
+        # "dialog opens empty" regressions (v0.6.4 priming fix).
+        if self.tgt is not None and hasattr(self.tgt, "getValue"):
+            value = self.tgt.getValue()
+            if value is not None and value != "":
+                return str(value)
         return self._text
 
 

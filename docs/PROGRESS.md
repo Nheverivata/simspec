@@ -3,16 +3,18 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-09 15:10）
+## 当前状态（2026-12-09 15:40）
 
-阶段：**M4 完成、M5 进行中（v0.6.3）**。三个场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
+阶段：**M4 完成、M5 进行中（v0.6.4）**。三个场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
 spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5 份示例已就位；
-作业状态可从菜单或脚本查询（v0.6.1）；CAE 启动崩溃已修复（v0.6.2）。
+作业状态可从菜单或脚本查询（v0.6.1）；CAE 启动崩溃已修复（v0.6.2）；
+场景对话框崩溃已修复（v0.6.3：AFX 关键字挂 `AFXGuiCommand`、控件文本 ASCII）。
 
-v0.6.3 修复「点场景菜单导致 CAE 消失」：AFX 关键字必须挂在 `AFXGuiCommand` 上
-（以表单为父对象返回 NULL），且控件文本必须是 ASCII（ANSI 代码页会拒绝中文并杀
-GUI）。真实安装副本已用探针验证：场景对话框、设置对话框都能创建并 `show()`，CAE
-存活；**仍差用户亲手点一次 OK 走完 `processUpdates → 内核命令` 全链路**。
+v0.6.4 修复用户实测反馈的两处对话框问题：① 点 OK 抛
+`AttributeError: 'SimSpecDialog' object has no attribute 'form'`——AFXDataDialog
+不暴露原生 form，改为对话框自己保存 `simspec_form`；② 对话框打开后字段全空白——
+关键字值才是控件显示值，改为在创建控件**之前**把 spec 默认值写回 keyword
+（文本/数字/布尔/枚举）。真实安装副本待用户再点一次 OK 验证全链路。
 
 已实测求解通过的作业：三点弯 PLA（17k 节点，11 s）、TPU 拉伸（C3D8RH 混合单元，
 48 增量，182 s，**COMPLETED SUCCESSFULLY**）、TPU 压缩（49 s，COMPLETED）。
@@ -73,14 +75,14 @@ GUI）。真实安装副本已用探针验证：场景对话框、设置对话�
 - `README.en.md`（英文主 README）、`docs/COMPAT.md`（版本矩阵）、`docs/市场描述.md`。
 - 安装脚本已实测备份路径；安装副本自检 7/7。
 
-## 测试现状（v0.6.3，`D:\SIMULIA\Commands\abaqus.bat python tests\<file>`）
+## 测试现状（v0.6.4，`D:\SIMULIA\Commands\abaqus.bat python tests\<file>`）
 
 | 测试 | 结果 |
 | --- | --- |
 | `smoke_test.py` | 24/24 |
 | `test_spec_engine.py` | 34/34 |
 | `test_prompt_engine.py` | 25/25 |
-| `test_form_renderer.py` | 21/21（枚举按索引读写） |
+| `test_form_renderer.py` | 23/23（枚举按索引读写；控件显示默认值） |
 | `test_catalog.py` | 19/19 |
 | `test_model_ops.py` | 通过（含混合单元 2 例） |
 | `test_kernel_cmd.py` | 通过 |

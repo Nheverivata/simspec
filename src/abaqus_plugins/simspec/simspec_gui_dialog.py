@@ -32,6 +32,9 @@ class SimSpecDialog(AFXDataDialog):
     def __init__(self, form):
         lang = i18n.get_gui_language()
         schema = form.schema
+        # AFXDataDialog does not expose the form as ``self.form``; keep our own
+        # reference for processUpdates / getCommandString wiring.
+        self.simspec_form = form
         _trace("dialog init %s" % schema.id)
         title = "SimSpec - " + i18n.gui_safe(schema.title_for(lang), schema.id)
         AFXDataDialog.__init__(self, form, title, self.OK | self.CANCEL)
@@ -77,8 +80,9 @@ class SimSpecDialog(AFXDataDialog):
 
     def processUpdates(self):
         """Called by AFX before the form is accepted: copy widgets into the spec."""
-        self.renderer.apply_to(self.form.spec)
-        self.form.build_on_ok = bool(self.build_check.getCheck())
-        self.form.submit_on_ok = bool(self.submit_check.getCheck())
-        self.form.write_spec()
+        form = self.simspec_form
+        self.renderer.apply_to(form.spec)
+        form.build_on_ok = bool(self.build_check.getCheck())
+        form.submit_on_ok = bool(self.submit_check.getCheck())
+        form.write_spec()
         return True

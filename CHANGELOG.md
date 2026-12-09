@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.6.4] - 2026-12-09
+
+### Fixed
+- OK 按钮报 `AttributeError: 'SimSpecDialog' object has no attribute 'form'`：AFXDataDialog 不暴露原生 form 属性，现在对话框自己保存 `simspec_form`。
+- 对话框打开后所有字段空白：关键字值才是控件显示值，现在在创建控件之前先把 spec 默认值写回 keyword（文本/数字/布尔/枚举）。
+- 新增渲染器回归检查：文本/浮点控件必须显示已写入的默认值（renderer 23/23）。
 ## [0.6.3] - 2026-12-09
 
 ### Fixed

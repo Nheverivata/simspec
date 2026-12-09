@@ -68,6 +68,8 @@ def main():
           isinstance(modulus.widget, abaqusGui.AFXTextField))
     check("float label carries units", "[MPa]" in modulus.widget.labelText,
           modulus.widget.labelText)
+    check("float widget displays the primed default",
+          modulus.widget.getText() in ("3500", "3500.0"), modulus.widget.getText())
 
     cpus = controls[("job", "cpus")]
     check("int field uses integer text field",
@@ -77,6 +79,8 @@ def main():
     name = controls[("material", "name")]
     check("text field uses AFXTextField",
           isinstance(name.widget, abaqusGui.AFXTextField))
+    check("text widget displays the primed default", name.widget.getText() == u"PLA",
+          name.widget.getText())
 
     nlgeom = controls[("step", "nlgeom")]
     check("bool field uses FXCheckButton",
