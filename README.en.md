@@ -87,6 +87,23 @@ else is catalogued and **refuses to build** instead of silently degrading.
 - `docs/ARCH.md` — architecture and decisions
 - `docs/PROGRESS.md` — hand-off state, pending work, lessons learned
 
+## Data root (relocatable)
+
+Settings, generated packages and job files live under one root, found in this order:
+
+1. the SIMSPEC_HOME environment variable,
+2. the absolute path written in one line of `%USERPROFILE%\.simspec\home.txt`,
+3. the default `%USERPROFILE%\.simspec`.
+
+To move it (takes effect on the next CAE start, no logoff needed):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\set_data_root.ps1 -Path 'E:\Abaqus\simspec'
+```
+
+The layout is `<root>\settings.json` and `<root>\out\` (spec, prompt, plan,
+report, input decks and job files).
+
 ## License
 
 Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) and [NOTICE](NOTICE).

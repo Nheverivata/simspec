@@ -61,6 +61,30 @@ tools/         安装、校验脚本
 team/          常驻团队工件（任务板、规格、评审、测试证据）
 ```
 
+## 数据目录（可迁移出系统盘）
+
+SimSpec 产生的所有数据都放在同一个「数据根」下：
+
+```
+<root>\settings.json   语言/输出目录/最近作业等设置
+<root>\out\            spec.json、prompt.md、plan.md、report.json、*.inp、作业文件
+```
+
+查找顺序（先到先得）：
+
+1. 环境变量 SIMSPEC_HOME（指向新根目录）；
+2. %USERPROFILE%\.simspec\home.txt 一行文本，内容是新的绝对路径；
+3. 都没有时用默认 %USERPROFILE%\.simspec。
+
+迁移到其他盘（立即生效，不需要注销或重启资源管理器）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\set_data_root.ps1 -Path 'E:\Abaqus\simspec'
+```
+
+脚本会把已有的 settings.json、out\ 一起搬过去，原目录只留一个 19 字节的
+home.txt 指针；之后重启 CAE，新生成的文件就都在新根目录下。
+
 ## License
 
 Apache License 2.0 —— 见 [LICENSE](LICENSE)，版权与署名声明见 [NOTICE](NOTICE)。

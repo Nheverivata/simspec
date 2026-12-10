@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.7.0] - 2026-12-10
+
+### Added
+- 可迁移数据根：`SIMSPEC_HOME` 环境变量或 `%USERPROFILE%\.simspec\home.txt` 指针；
+  `tools/set_data_root.ps1` 一键迁移（含已有 `settings.json` 与 `out\`，原目录只留指针）。
+- README 中英文新增「数据目录」章节；用户手册新增第 10 节。
+- 发布包内置 `set_data_root.ps1`。
+
+### Changed
+- `simspec_config.app_dir()`：override → `SIMSPEC_HOME` → `home.txt` → 默认 `%USERPROFILE%\.simspec`；
+  `tests/test_config.py` 扩到 11 项（指针解析、环境变量优先级）。
+
 ## [0.6.5] - 2026-12-10
 
 ### Added

@@ -55,8 +55,9 @@ Get-ChildItem -Path $src -Recurse -File | Where-Object {
 }
 
 # 2) end-user scripts
-Copy-Item -LiteralPath (Join-Path $root 'tools\install.ps1')   -Destination $stage -Force
-Copy-Item -LiteralPath (Join-Path $root 'tools\uninstall.ps1') -Destination $stage -Force
+Copy-Item -LiteralPath (Join-Path $root 'tools\install.ps1')      -Destination $stage -Force
+Copy-Item -LiteralPath (Join-Path $root 'tools\uninstall.ps1')    -Destination $stage -Force
+Copy-Item -LiteralPath (Join-Path $root 'tools\set_data_root.ps1') -Destination $stage -Force
 
 # 3) documents and examples
 foreach ($name in @('README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE')) {

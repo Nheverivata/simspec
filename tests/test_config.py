@@ -50,6 +50,26 @@ def main():
         out = config.output_dir()
         check("output dir is created", os.path.isdir(out), out)
         check("output dir lives under the app dir", out.startswith(temp), out)
+
+        # Relocatable data root: home.txt pointer + SIMSPEC_HOME override.
+        target = tempfile.mkdtemp(prefix="simspec_data_")
+        pointer = os.path.join(temp, "home.txt")
+        with open(pointer, "w", encoding="utf-8") as handle:
+            handle.write(target + "\n")
+        check("home.txt pointer is parsed",
+              config.read_pointer(pointer) == os.path.abspath(target),
+              config.read_pointer(pointer))
+        check("missing pointer yields None",
+              config.read_pointer(os.path.join(temp, "nope.txt")) is None)
+
+        config.set_app_dir(None)
+        os.environ["SIMSPEC_HOME"] = target
+        try:
+            check("SIMSPEC_HOME wins over the default root",
+                  config.app_dir() == os.path.abspath(target), config.app_dir())
+        finally:
+            del os.environ["SIMSPEC_HOME"]
+        shutil.rmtree(target, ignore_errors=True)
     finally:
         config.set_app_dir(old)
         shutil.rmtree(temp, ignore_errors=True)

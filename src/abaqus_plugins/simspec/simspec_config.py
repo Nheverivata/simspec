@@ -20,6 +20,8 @@ DEFAULTS = {
 }
 
 _APP_DIR_OVERRIDE = None
+HOME_ENV = "SIMSPEC_HOME"
+POINTER_NAME = "home.txt"
 
 
 def set_app_dir(path):
@@ -29,10 +31,38 @@ def set_app_dir(path):
     return app_dir()
 
 
+def default_app_dir():
+    """Location used when neither the env var nor the pointer file is set."""
+    return os.path.join(os.path.expanduser("~"), ".simspec")
+
+
+def pointer_path():
+    return os.path.join(default_app_dir(), POINTER_NAME)
+
+
+def read_pointer(path=None):
+    """Return the relocated data root from ``home.txt``, or ``None``."""
+    path = path or pointer_path()
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            value = handle.read().strip()
+    except (IOError, OSError):
+        return None
+    if not value:
+        return None
+    return os.path.abspath(os.path.expanduser(value))
+
+
 def app_dir():
     if _APP_DIR_OVERRIDE:
         return _APP_DIR_OVERRIDE
-    return os.path.join(os.path.expanduser("~"), ".simspec")
+    env = os.environ.get(HOME_ENV, "").strip()
+    if env:
+        return os.path.abspath(os.path.expanduser(env))
+    pointer = read_pointer()
+    if pointer:
+        return pointer
+    return default_app_dir()
 
 
 def settings_path():
