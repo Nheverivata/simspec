@@ -3,7 +3,24 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-10 20:33）
+## 当前状态（2026-12-10 20:40）
+
+阶段：**M6 四项完成**；0.11.5 修掉了“CAE 启动即退出”，主对话框的真机点验仍待用户。
+
+**启动崩溃根因（0.11.5 已修）**：0.11.3 新增的诊断菜单项用了
+`gui_tr("SimSpec 诊断…")`，该 msgid 没有英文翻译，返回的中文标签在 CAE 构建菜单时
+被 ANSI 代码页转换 → `Failed to encode Unicode object to locale` → GUI 退出
+（trace 到 `plugin: register end` 即止）。修法：`simspec_i18n.menu_safe()` 强制
+注册文本 ASCII，`_register_button` 对所有 `buttonText`/`description` 调用它；
+补上诊断项的英文；恢复 `simspec_meta.TITLE_KEY`（曾被写成乱码）。本地实测：
+插件加载到 `register end`、无报错、GUI 存活。0.11.5 已安装、提交 `15d42ed`、tag 推送。
+`test_registration_stub` 新增“所有注册菜单文本必须 ASCII”断言。
+
+**仍未闭环**：20:21 那次“点开主对话框后 ABQcaeG unhandled exception + ipc_CONNECTION_BROKEN”
+是另一类崩溃（页签/控件栈），与启动编码问题无关；0.11.4 的启动崩溃挡住了它。需要用户
+用 0.11.5 再点一次主入口，trace 会记录到崩溃前最后一个控件。
+
+## 历史状态（2026-12-10 20:33）
 
 阶段：**M5 完成、M6 四项完成（v0.11.1 已发布 Release）**，唯一未闭环项是 M6 第 2 项
 （单入口场景对话框）的真机点验：用户在 CAE 里点主入口仍会让 GUI 进程崩溃（无 Python
