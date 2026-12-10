@@ -3,24 +3,26 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-10 20:40）
+## 当前状态（2026-12-10 20:41）
 
-阶段：**M5 完成、M6 四项全部完成（v0.11.1 已发布）**。五个 L1 场景 × 两类材料在本机
-端到端验证；`catalog/scenarios/` 收录 12 类场景（5 个可执行 + 7 个只出规格与检查清单）。
-M6 第 1 项（场景目录 10+）、第 3 项（材料 L2/L3 脚手架：Ogden/Yeoh/Hashin/CDP/UMAT
-五条 `SimSpec - Scaffold:` 菜单，输出参数契约、检查清单、确认与签字流程，UMAT 另生成
-`umat_stub.for`）、第 4 项（GitHub Release `v0.11.1` + `docs/市场文案.md`，资产
-`simspec-0.11.1.zip`）已完成。第 2 项（单入口对话框）v0.11.1 已修打开即崩溃
-（`processUpdates` 返回 `None`、原生 `FXTabBook`/`FXTabItem` 分页），**仍待用户在 CAE
-里点一次确认**——这是唯一未闭环项；2021–2023 兼容按用户指示暂缓。
+阶段：**M5 完成、M6 四项完成（v0.11.1 已发布 Release）**，唯一未闭环项是 M6 第 2 项
+（单入口场景对话框）的真机点验：用户在 CAE 里点主入口仍会让 GUI 进程崩溃（无 Python
+栈，控制台只有 `ABQcaeG.exe / rank 0 / thread 0 encountered an unhandled exception` +
+`ipc_CONNECTION_BROKEN`）。2021–2023 兼容按用户指示暂缓。
+
+**0.11.2 / 0.11.3 取证版（已安装在本机）**：`simspec_diag.py` 把
+`faulthandler` + 分步标记写到 `<数据根>\trace.log`；插件 import 分阶段、toolset、
+逐个菜单注册、每个表单 `activate()` 都有标记。首份 trace（pid 41004）只有
+`trace enabled` 和 `diag form: AFXForm ok` 两行，**没有** `getFirstDialog`：
+崩溃发生在插件注册收尾或 AFX 激活进入 Python 之前。0.11.3 另加
+`SimSpec diag - minimal dialog...`（仅 AFXNote + OK）做二分。全套 11 个测试通过。
 
 AFX 探测结论（2026-12-10，真实 GUI 进程）：`FXSwitcher`、`AFXTable`（5 参构造与
 `setTableSize/setItemText/getItemText/setColumnText/setColumnWidth`）、`FXButton` 可用；
 `AFXComboBox` 未绑定关键字可建但 `setSelector` 会被复位，绑定关键字时 selector 恒为 13，
-合成事件无法验证 `FXMAPFUNC` 分派。故下拉切换按官方 `gettingStarted_plugin.py:20` 模式
-实现，真机点击待验；若失效，退回「每场景一个菜单按钮」或 `FXTabBook` 原生分页。
-**v0.11.1 已改用 `FXTabBook`/`FXTabItem` 原生分页**（GUI 进程内确认符号与
-`setCurrent/getCurrent` 存在），放弃关键字派发方案。
+合成事件无法验证 `FXMAPFUNC` 分派。0.11.1 起主对话框改用 `FXTabBook`/`FXTabItem`
+原生分页，无 Python 派发。若最小对话框正常而完整诊断崩溃，优先怀疑 tab book 或
+关键字控件栈，备选退回「每场景一个菜单按钮」（v0.6.5 真机验证过的形态）。
 
 三个经典场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
 spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5 份示例已就位；

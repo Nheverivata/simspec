@@ -18,6 +18,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PLUGIN_DIR = os.path.join(ROOT, "src", "abaqus_plugins", "simspec")
 
+# Keep the crash trace of the real installation clean: loading the plug-in
+# enables tracing, so point the data root at a throw-away directory first.
+os.environ["SIMSPEC_HOME"] = tempfile.mkdtemp(prefix="simspec_reg_trace_")
+
 sys.path.insert(0, os.path.join(HERE, "stubs"))
 sys.path.insert(0, PLUGIN_DIR)
 

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.11.4] - 2026-12-10
+
+### Fixed
+- 注册/对话框桩测试不再污染真实数据根的 `trace.log`：测试在导入插件前把 `SIMSPEC_HOME` 指到临时目录。此前 test-registration 的桩对话框会写入 `E:\Abaqus\simspec\trace.log`，导致真机崩溃取证被测试噪声淹没（曾误判为“对话框已跑通”）。
+
 ## [0.11.3] - 2026-12-10
 
 ### Added
