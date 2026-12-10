@@ -15,18 +15,33 @@ if _HERE not in sys.path:
 from abaqusGui import getAFXApp  # noqa: E402
 
 import simspec_diag  # noqa: E402
-import simspec_i18n  # noqa: E402
-import simspec_meta  # noqa: E402
-from simspec_gui_form import SimSpecForm  # noqa: E402
-from simspec_gui_diag import SimSpecDiagForm  # noqa: E402
-from simspec_gui_scaffold import SimSpecScaffoldForm  # noqa: E402
-from simspec_gui_settings import SimSpecSettingsForm  # noqa: E402
-from simspec_gui_status import SimSpecStatusForm  # noqa: E402
-import simspec_scaffold  # noqa: E402
 
 # Crash tracing: faulthandler + <data root>/trace.log, enabled before any
 # widget is built so a GUI abort leaves evidence on the real machine.
 simspec_diag.enable()
+simspec_diag.trace("plugin: import begin")
+
+import simspec_i18n  # noqa: E402
+import simspec_meta  # noqa: E402
+
+simspec_diag.trace("plugin: core modules imported")
+
+from simspec_gui_form import SimSpecForm  # noqa: E402
+
+simspec_diag.trace("plugin: main form module imported")
+
+from simspec_gui_diag import SimSpecDiagForm, SimSpecMinForm  # noqa: E402
+
+simspec_diag.trace("plugin: diag form module imported")
+
+from simspec_gui_scaffold import SimSpecScaffoldForm  # noqa: E402
+
+simspec_diag.trace("plugin: scaffold form module imported")
+
+from simspec_gui_settings import SimSpecSettingsForm  # noqa: E402
+from simspec_gui_status import SimSpecStatusForm  # noqa: E402
+import simspec_scaffold  # noqa: E402
+simspec_diag.trace("plugin: remaining modules imported")
 
 # CAE modules in which the menu entries stay visible.
 _APPLICABLE_MODULES = [
@@ -51,6 +66,7 @@ _DESCRIPTION_EN = (
 
 
 def _register_button(toolset, form, text, description):
+    simspec_diag.trace("register: %s" % form.__class__.__name__)
     toolset.registerGuiMenuButton(
         object=form,
         buttonText=text,
@@ -60,16 +76,20 @@ def _register_button(toolset, form, text, description):
         description=description,
         helpUrl="",
     )
+    simspec_diag.trace("registered: %s" % form.__class__.__name__)
 
 
 def register():
     """Register the single scenario entry, plus settings and job status."""
+    simspec_diag.trace("plugin: register begin")
     # Abaqus echoes registration text through a console stream that defaults to
     # the ANSI code page; UTF-8 keeps Chinese labels from aborting start-up.
     simspec_i18n.make_console_unicode_safe()
     # Menu and tooltip text is widget text: keep it ASCII for the reason
     # documented in simspec_gui_dialog (ANSI conversion aborts CAE).
     toolset = getAFXApp().getAFXMainWindow().getPluginToolset()
+    simspec_diag.trace("plugin: toolset obtained")
+
     _register_button(
         toolset, SimSpecForm(toolset),
         "SimSpec - New simulation spec...",
@@ -83,11 +103,18 @@ def register():
         simspec_i18n.gui_tr("查看作业状态…"),
         "Read status and progress of the latest build job.")
     _register_button(
+        toolset, SimSpecMinForm(toolset),
+        "SimSpec diag - minimal dialog...",
+        "The smallest possible AFX dialog (notes + OK, no tabs, no renderer). "
+        "Use it to tell whether the crash is in the dialog stack or in the "
+        "form activation path.")
+    _register_button(
         toolset, SimSpecDiagForm(toolset),
         simspec_i18n.gui_tr("SimSpec 诊断…"),
         "Build the dialog widget stack step by step; writes trace.log into the "
         "SimSpec data folder. Use it when the main dialog aborts CAE.")
     _register_scaffolds(toolset)
+    simspec_diag.trace("plugin: register end")
     return toolset
 
 
@@ -100,6 +127,7 @@ def _register_scaffolds(toolset):
     for entry in models:
         if entry.get("tier") not in ("L2", "L3"):
             continue
+        simspec_diag.trace("scaffold: %s" % entry["id"])
         title = entry["name"].get("en") or entry["id"]
         try:
             title.encode("ascii")

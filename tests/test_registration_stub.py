@@ -45,12 +45,13 @@ def check(name, condition, detail=""):
 
 def main():
     calls = abaqusGui.CALLS
-    check("scenario, settings, status and five scaffolds", len(calls) == 8, len(calls))
-    if len(calls) != 8:
+    check("scenario, settings, status, two diagnostics and five scaffolds",
+          len(calls) == 10, len(calls))
+    if len(calls) != 10:
         return 1
 
-    scenario_kw, settings_kw, status_kw = calls[:3]
-    scaffold_kws = calls[3:]
+    scenario_kw, settings_kw, status_kw, min_kw, diag_kw = calls[:5]
+    scaffold_kws = calls[5:]
 
     form = scenario_kw.get("object")
     check("scenario button is the single entry",
@@ -61,6 +62,10 @@ def main():
     check("applicable modules propagated",
           isinstance(scenario_kw.get("applicableModules"), (list, tuple)))
     check("object is an AFXForm", isinstance(form, abaqusGui.AFXForm))
+    check("minimal diagnostic entry is present",
+          getattr(min_kw.get("object"), "__class__").__name__ == "SimSpecMinForm")
+    check("full diagnostic entry is present",
+          getattr(diag_kw.get("object"), "__class__").__name__ == "SimSpecDiagForm")
 
     executable = [entry["schema"] for entry in simspec_catalog.entries("scenarios")
                   if entry.get("executable")]

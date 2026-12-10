@@ -27,6 +27,10 @@ class SimSpecDiagForm(AFXForm):
         self.dialog = None
         self.main = None
 
+    def activate(self, *args, **kwargs):
+        diag.trace("diag form: activate called")
+        return AFXForm.activate(self, *args, **kwargs)
+
     def getFirstDialog(self):
         diag.trace("diag form: getFirstDialog")
         self.main = form_mod.SimSpecForm(self.owner)
@@ -79,3 +83,38 @@ class SimSpecDiagDialog(AFXDataDialog):
                                LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_GROOVE)
             renderer.build_section(section, AFXVerticalAligner(group), spec)
         diag.trace("diag page: done %s" % schema_id)
+
+
+class SimSpecMinForm(AFXForm):
+    """Smallest possible form: exercises AFXForm activation + AFXDataDialog only."""
+
+    def __init__(self, owner):
+        AFXForm.__init__(self, owner)
+        diag.trace("min form: AFXForm ok")
+        self.dialog = None
+
+    def activate(self, *args, **kwargs):
+        diag.trace("min form: activate called")
+        return AFXForm.activate(self, *args, **kwargs)
+
+    def getFirstDialog(self):
+        diag.trace("min form: getFirstDialog")
+        self.dialog = SimSpecMinDialog(self)
+        return self.dialog
+
+    def processUpdates(self):
+        diag.trace("min form: processUpdates")
+        return None
+
+    def getCommandString(self):
+        return "pass"
+
+
+class SimSpecMinDialog(AFXDataDialog):
+    def __init__(self, form):
+        AFXDataDialog.__init__(self, form, "SimSpec - Min", self.OK)
+        diag.trace("min dialog: base ok")
+        AFXNote(self, "Minimal dialog: notes and OK only.")
+        diag.trace("min dialog: note ok")
+        AFXNote(self, "No tabs, no renderer, no keyword widgets.")
+        diag.trace("min dialog: done")

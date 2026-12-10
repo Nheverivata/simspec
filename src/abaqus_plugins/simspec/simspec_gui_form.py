@@ -144,6 +144,11 @@ class SimSpecForm(AFXForm):
         return self.scenario_ids[index]
 
     # -- AFX contract -------------------------------------------------------
+    def activate(self, *args, **kwargs):
+        import simspec_diag as diag
+        diag.trace("form: activate called")
+        return AFXForm.activate(self, *args, **kwargs)
+
     def getFirstDialog(self):
         import simspec_diag as diag
         diag.trace("form: getFirstDialog")

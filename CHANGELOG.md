@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.11.3] - 2026-12-10
+
+### Added
+- 分阶段取证明细：`simspec_plugin` 记录 import 阶段、取 toolset、逐个表单注册；每个表单的 `activate()` 覆写记录“点击已到达 Python”；每个 scaffold 表单记录模型 id。
+- 菜单新增 `SimSpec diag - minimal dialog...`：仅 `AFXNote` + OK 的最小对话框，用来二分“是对话框控件栈还是表单激活路径”。
+
+### Changed
+- 注册表检查更新为 10 个菜单项（主入口、设置、作业状态、最小诊断、完整诊断 + 五个 scaffold）。
+
 ## [0.11.2] - 2026-12-10
 
 ### Added

@@ -15,6 +15,7 @@ import textwrap
 from abaqusGui import *
 
 import simspec_i18n as i18n
+import simspec_diag as diag
 import simspec_scaffold
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,9 +39,15 @@ def _ascii(text, fallback):
 class SimSpecScaffoldForm(AFXForm):
     def __init__(self, owner, model_id):
         AFXForm.__init__(self, owner)
+        diag.trace("scaffold form: AFXForm ok %s" % model_id)
         self.model_id = model_id
 
+    def activate(self, *args, **kwargs):
+        diag.trace("scaffold form: activate %s" % self.model_id)
+        return AFXForm.activate(self, *args, **kwargs)
+
     def getFirstDialog(self):
+        diag.trace("scaffold form: getFirstDialog %s" % self.model_id)
         return SimSpecScaffoldDialog(self)
 
     def getCommandString(self):
