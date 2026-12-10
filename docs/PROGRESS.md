@@ -3,19 +3,24 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-10 20:41）
+## 当前状态（2026-12-10 20:33）
 
 阶段：**M5 完成、M6 四项完成（v0.11.1 已发布 Release）**，唯一未闭环项是 M6 第 2 项
 （单入口场景对话框）的真机点验：用户在 CAE 里点主入口仍会让 GUI 进程崩溃（无 Python
 栈，控制台只有 `ABQcaeG.exe / rank 0 / thread 0 encountered an unhandled exception` +
 `ipc_CONNECTION_BROKEN`）。2021–2023 兼容按用户指示暂缓。
 
-**0.11.2 / 0.11.3 取证版（已安装在本机）**：`simspec_diag.py` 把
-`faulthandler` + 分步标记写到 `<数据根>\trace.log`；插件 import 分阶段、toolset、
-逐个菜单注册、每个表单 `activate()` 都有标记。首份 trace（pid 41004）只有
-`trace enabled` 和 `diag form: AFXForm ok` 两行，**没有** `getFirstDialog`：
-崩溃发生在插件注册收尾或 AFX 激活进入 Python 之前。0.11.3 另加
-`SimSpec diag - minimal dialog...`（仅 AFXNote + OK）做二分。全套 11 个测试通过。
+**重要更正（v0.11.4）**：0.11.2 起 `test_registration_stub` 导入插件时会触发
+`simspec_diag.enable()`，桩对话框的构建/`processUpdates`/脚手架对话框被写进真实数据根的
+`trace.log`，曾误判为“真机对话框已跑通”。0.11.4 让测试在导入前把 `SIMSPEC_HOME` 指向临时
+目录；真实 trace 已归档为 `trace.testnoise-20261210-2030.log`，等待一次真正的 CAE 启动。
+因此**真实证据仍是 pid 41004 的两行**（`trace enabled` + `diag form: AFXForm ok`），崩溃点
+仍在“注册收尾 / AFX 激活进 Python 之前”之间。
+
+v0.11.3 追加取证：`plugin: import begin/end`、toolset、逐个菜单注册、每个表单
+`activate()` 标记，以及最小对话框 `SimSpec diag - minimal dialog...`（仅 AFXNote + OK）。
+v0.11.4 已提交推送（`d064e3d` + tag），GitHub Release `v0.11.4` 已发布（资产
+`simspec-0.11.4.zip`，134518 bytes）。
 
 AFX 探测结论（2026-12-10，真实 GUI 进程）：`FXSwitcher`、`AFXTable`（5 参构造与
 `setTableSize/setItemText/getItemText/setColumnText/setColumnWidth`）、`FXButton` 可用；
