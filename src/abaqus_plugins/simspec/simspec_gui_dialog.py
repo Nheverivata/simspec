@@ -50,13 +50,7 @@ class SimSpecDialog(AFXDataDialog):
 
         row = FXHorizontalFrame(self, LAYOUT_FILL_X, 0, 0, 0, 0, 0, 0, 0, 0)
         FXLabel(row, i18n.gui_tr("场景"))
-        self.combo = AFXComboBox(row, 46, 12, "", None, 0)
-        for entry in form.scenario_entries:
-            self.combo.appendItem(_label(entry))
-        self.combo.setCurrentItem(form.active_index)
-        self.combo.setTarget(form)
-        self.combo.setSelector(form.ID_SCENARIO)
-        _trace("combo ok")
+        _trace("label ok")
 
         self.scenario_note = AFXNote(self, "")
         _trace("scenario note ok")
@@ -67,10 +61,12 @@ class SimSpecDialog(AFXDataDialog):
             "建模后立即提交作业（后台运行，不阻塞界面）"))
         _trace("checks ok")
 
-        self.switcher = FXSwitcher(self, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        self.switcher = FXTabBook(self, LAYOUT_FILL_X | LAYOUT_FILL_Y)
         for index, schema_id in enumerate(form.scenario_ids):
             _trace("page %s" % schema_id)
-            self._build_page(form.scenarios_entry_at(index), schema_id, lang)
+            FXTabItem(self.switcher, _label(form.scenarios_entry_at(index)))
+            page = FXVerticalFrame(self.switcher, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+            self._build_page(page, form.scenarios_entry_at(index), schema_id, lang)
             _trace("page done %s" % schema_id)
         self.show_scenario(form.active_index)
 
@@ -80,11 +76,10 @@ class SimSpecDialog(AFXDataDialog):
         _trace("dialog done")
 
     # -- pages --------------------------------------------------------------
-    def _build_page(self, entry, schema_id, lang):
+    def _build_page(self, page, entry, schema_id, lang):
         form = self.simspec_form
         schema = form.schemas[schema_id]
         spec = form.specs[schema_id]
-        page = FXVerticalFrame(self.switcher, LAYOUT_FILL_X | LAYOUT_FILL_Y)
         content = FXHorizontalFrame(page, LAYOUT_FILL_X | LAYOUT_FILL_Y,
                                     0, 0, 0, 0, 0, 0, 0, 0)
         left = FXVerticalFrame(content, LAYOUT_FILL_X | LAYOUT_FILL_Y)
@@ -107,19 +102,34 @@ class SimSpecDialog(AFXDataDialog):
         self.switcher.setCurrent(index)
         entry = self.simspec_form.scenarios_entry_at(index)
         self.scenario_note.setText(_note(entry))
-        if hasattr(self.combo, "setCurrentItem"):
-            self.combo.setCurrentItem(index)
 
     # -- AFX contract -------------------------------------------------------
     def processUpdates(self):
-        """Called by AFX before the form is accepted: copy widgets into specs."""
+        """Called by AFX before the form is accepted: copy widgets into specs.
+
+        AFX requires ``None`` here (returning anything else is reported as
+        "Expected 'processUpdates' to return None" and can abort CAE), and an
+        exception raised here also escapes into the C++ dispatch, so failures
+        are reported on the message area instead.
+        """
         form = self.simspec_form
-        for schema_id, renderer in self.renderers.items():
-            renderer.apply_to(form.specs[schema_id])
-        form.build_on_ok = bool(self.build_check.getCheck())
-        form.submit_on_ok = bool(self.submit_check.getCheck())
-        form.write_spec()
-        return True
+        try:
+            index = int(self.switcher.getCurrent())
+            if 0 <= index < len(form.scenario_ids):
+                form.active_index = index
+            for schema_id, renderer in self.renderers.items():
+                renderer.apply_to(form.specs[schema_id])
+            form.build_on_ok = bool(self.build_check.getCheck())
+            form.submit_on_ok = bool(self.submit_check.getCheck())
+            form.write_spec()
+        except Exception as exc:
+            form.last_error = str(exc)
+            message = "SimSpec: processUpdates failed: %s" % exc
+            print(message)
+            try:
+                getAFXApp().getAFXMainWindow().writeToMessageArea(message + "\n")
+            except Exception:
+                pass
 
 
 def _label(entry):

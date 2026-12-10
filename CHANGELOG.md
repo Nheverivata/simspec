@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.11.1] - 2026-12-10
+
+### Fixed
+- 场景对话框打开即崩溃（控制台循环打印 `Expected 'processUpdates' to return None` / `Exception in dispatched Python method 2` 后 `ABQcaeK ... ABORT signal`）：`SimSpecDialog.processUpdates` 不再返回值——AFX 要求返回 `None`；异常改为写入消息区并记入 `form.last_error`，不再抛回 C++ 派发。
+- 对话框布局从「未绑定关键字的 `AFXComboBox` + `FXSwitcher`」改为原生 `FXTabBook` / `FXTabItem` 分页：场景切换由 FOX 原生标签处理，不再依赖关键字派发；OK 时以当前分页索引为准更新 `form.active_index`。
+- `getCommandString` 在 `form.last_error` 存在时返回 `pass`，避免用坏 spec 继续执行内核命令。
+
 ## [0.11.0] - 2026-12-10
 
 ### Added

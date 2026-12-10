@@ -50,6 +50,21 @@ class FXSwitcher(_Widget):
         return self._current
 
 
+class FXTabBook(FXSwitcher):
+    """Tabbed page stack; ``FXTabItem`` adds the tab above each page."""
+
+    def __init__(self, parent=None, *args, **kwargs):
+        FXSwitcher.__init__(self, parent)
+        self.tabs = []
+
+
+class FXTabItem(_Widget):
+    def __init__(self, parent, text=""):
+        _Widget.__init__(self, parent)
+        self.text = text
+        parent.tabs.append(text)
+
+
 class AFXTable(_Widget):
     """Editable grid mirroring the Qt table: rows of text, indexed from zero."""
 

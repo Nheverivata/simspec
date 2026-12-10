@@ -80,13 +80,11 @@ def _scenario_note(entry):
 class SimSpecForm(AFXForm):
     """Entry form created once per CAE session by ``simspec_plugin``."""
 
-    [ID_SCENARIO] = list(range(AFXForm.ID_LAST, AFXForm.ID_LAST + 1))
-
     def __init__(self, owner, schema_id=None):
         AFXForm.__init__(self, owner)
-        FXMAPFUNC(self, SEL_COMMAND, self.ID_SCENARIO, SimSpecForm.onScenarioChanged)
         self.dialog = None
         self.spec_path = None
+        self.last_error = None
         self.build_on_ok = False
         self.submit_on_ok = False
         self.scenario_entries = scenario_entries()
@@ -145,18 +143,6 @@ class SimSpecForm(AFXForm):
             self.dialog.show_scenario(index)
         return self.scenario_ids[index]
 
-    def onScenarioChanged(self, sender, sel, ptr):
-        if self.dialog is None:
-            return 0
-        current = self.dialog.combo.getCurrentItem()
-        if isinstance(current, str):
-            try:
-                current = int(current)
-            except ValueError:
-                return 0
-        self.set_scenario(current)
-        return 1
-
     # -- AFX contract -------------------------------------------------------
     def getFirstDialog(self):
         self.dialog = SimSpecDialog(self)
@@ -177,7 +163,7 @@ class SimSpecForm(AFXForm):
 
     def getCommandString(self):
         """Kernel command executed after OK (pure Python, no GUI imports)."""
-        if not self.spec_path:
+        if self.last_error or not self.spec_path:
             return "pass"
         return ("import sys; sys.path.insert(0, %r); "
                 "import simspec_kernel_cmd; "

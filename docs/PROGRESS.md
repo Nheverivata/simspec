@@ -3,21 +3,23 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-10 20:12）
+## 当前状态（2026-12-10 20:30）
 
-阶段：**M5 完成、M6 进行中（v0.11.0）**。五个 L1 场景 × 两类材料在本机端到端验证；
+阶段：**M5 完成、M6 进行中（v0.11.1）**。五个 L1 场景 × 两类材料在本机端到端验证；
 `catalog/scenarios/` 收录 12 类场景（5 个可执行 + 7 个只出规格与检查清单）。M6 第 1 项
-（场景目录 10+）完成；第 2 项（单入口对话框：场景下拉 + `AFXTable` 可编辑表格）代码与测试
-完成，**下拉/表格的真机点击尚待验证**（验证期间本机 CAE 已无法再启动，见下）；第 3 项
-（材料 L2/L3 脚手架）完成——Ogden/Yeoh/Hashin/CDP/UMAT 五条 `SimSpec - Scaffold:` 菜单，
-输出参数契约、检查清单、人工确认与签字流程，UMAT 另生成 `umat_stub.for`。下一步：M6 第 4 项
-（GitHub Release 页与插件市场文案）。
+（场景目录 10+）、第 3 项（材料 L2/L3 脚手架：Ogden/Yeoh/Hashin/CDP/UMAT 五条
+`SimSpec - Scaffold:` 菜单，输出参数契约、检查清单、确认与签字流程，UMAT 另生成
+`umat_stub.for`）已完成。第 2 项（单入口对话框）v0.11.0 在真机打开即崩溃，v0.11.1 已修：
+`processUpdates` 改回 `None`、布局换成原生 `FXTabBook`/`FXTabItem`、异常写消息区，
+**仍待用户在 CAE 里点一次确认**。下一步：M6 第 4 项（GitHub Release 页与插件市场文案）。
 
 AFX 探测结论（2026-12-10，真实 GUI 进程）：`FXSwitcher`、`AFXTable`（5 参构造与
 `setTableSize/setItemText/getItemText/setColumnText/setColumnWidth`）、`FXButton` 可用；
 `AFXComboBox` 未绑定关键字可建但 `setSelector` 会被复位，绑定关键字时 selector 恒为 13，
 合成事件无法验证 `FXMAPFUNC` 分派。故下拉切换按官方 `gettingStarted_plugin.py:20` 模式
 实现，真机点击待验；若失效，退回「每场景一个菜单按钮」或 `FXTabBook` 原生分页。
+**v0.11.1 已改用 `FXTabBook`/`FXTabItem` 原生分页**（GUI 进程内确认符号与
+`setCurrent/getCurrent` 存在），放弃关键字派发方案。
 
 三个经典场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
 spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5 份示例已就位；
