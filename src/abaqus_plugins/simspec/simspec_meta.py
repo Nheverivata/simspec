@@ -5,12 +5,12 @@ the Abaqus kernel process, and plain ``abaqus python`` self-tests.
 """
 
 NAME = "SimSpec"
-VERSION = "0.11.4"
+VERSION = "0.11.5"
 AUTHOR = "DSHdesign"
 PLUGIN_ID = "simspec"
 
 #: Human readable product title, resolved through :mod:`simspec_i18n`.
-TITLE_KEY = "SimSpec 鈥?浠跨湡瑙勬牸鍔╂墜"
+TITLE_KEY = "SimSpec 仿真规格助手"
 
 
 def plugin_dir():

@@ -212,6 +212,17 @@ def main():
             "umat", outdir=os.path.join(temp, "scaffold"))
         check("kernel scaffold writes the Fortran stub",
               os.path.isfile(umat_written["for"]), umat_written)
+
+        import abaqusGui as stub_gui  # noqa: E402
+
+        bad_texts = []
+        for call in stub_gui.CALLS:
+            for key in ("buttonText", "description"):
+                value = call.get(key) or ""
+                if any(ord(char) >= 128 for char in value):
+                    bad_texts.append("%s: %r" % (key, value))
+        check("every registered menu string is ASCII",
+              not bad_texts, bad_texts)
     finally:
         simspec_config.set_app_dir(old)
         shutil.rmtree(temp, ignore_errors=True)

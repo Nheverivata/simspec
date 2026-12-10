@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.11.5] - 2026-12-10
+
+### Fixed
+
+- **CAE start-up abort "Failed to encode Unicode object to locale"**: the
+  diagnostics entry passed `gui_tr("SimSpec 诊断…")` and that msgid had no
+  English translation, so the Chinese label reached the ANSI menu encoder and
+  aborted the GUI right after registration (trace ended at `plugin: register
+  end`). The translation is added, and `_register_button` now forces every
+  `buttonText`/`description` through `simspec_i18n.menu_safe` so a
+  missing translation or a Chinese catalog label can never take CAE down.
+- `simspec_meta.TITLE_KEY` restored (it had been stored as mojibake).
+
+### Tests
+
+- `test_registration_stub` now asserts every registered menu string is
+  ASCII; full suite green.
 ## [0.11.4] - 2026-12-10
 
 ### Fixed

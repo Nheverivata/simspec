@@ -102,6 +102,10 @@ _EN = {
     "查看作业状态…": "View job status...",
     "读取最近一次建模的作业状态与进度。":
         "Shows the state and progress of the last built job.",
+    "SimSpec 诊断…": "SimSpec Diagnostics...",
+    "逐步构建对话框控件栈并把过程写入 trace.log；主对话框让 CAE 退出时用它取证。":
+        "Builds the dialog widget stack step by step and logs the progress to "
+        "trace.log; use it when the main dialog aborts CAE.",
     "SimSpec 作业状态": "SimSpec Job Status",
     "还没有最近建模的作业：先在任一场景对话框点 OK 建模。":
         "No job has been built yet: click OK in a scenario dialog first.",
@@ -219,6 +223,28 @@ def gui_safe(text, fallback):
         return fallback
     except UnicodeEncodeError:
         return "?"
+
+
+def menu_safe(text, fallback="SimSpec"):
+    """Return ``text`` only when the ANSI menu encoder can carry it.
+
+    Menu and tooltip text is converted by the Windows ANSI code page when CAE
+    builds the plug-in menu; a single non-ASCII char there aborts the whole
+    GUI with ``Failed to encode Unicode object to locale``.  Every registered
+    string goes through this guard so a missing translation or a Chinese label
+    from data can never take the session down.
+    """
+    text = text or ""
+    try:
+        text.encode("ascii")
+        return text
+    except UnicodeEncodeError:
+        pass
+    try:
+        (fallback or "").encode("ascii")
+        return fallback
+    except UnicodeEncodeError:
+        return "SimSpec"
 
 
 _CONSOLE = {"fixed": False}

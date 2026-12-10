@@ -67,13 +67,16 @@ _DESCRIPTION_EN = (
 
 def _register_button(toolset, form, text, description):
     simspec_diag.trace("register: %s" % form.__class__.__name__)
+    # The ANSI menu encoder aborts CAE on any non-ASCII char (0.11.4 start-up
+    # crash: a missing translation fell back to the Chinese msgid), so every
+    # registered string is forced through the ASCII guard here.
     toolset.registerGuiMenuButton(
         object=form,
-        buttonText=text,
+        buttonText=simspec_i18n.menu_safe(text, "SimSpec"),
         version=simspec_meta.VERSION,
         author=simspec_meta.AUTHOR,
         applicableModules=_APPLICABLE_MODULES,
-        description=description,
+        description=simspec_i18n.menu_safe(description, ""),
         helpUrl="",
     )
     simspec_diag.trace("registered: %s" % form.__class__.__name__)
