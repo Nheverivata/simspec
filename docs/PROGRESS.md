@@ -3,15 +3,16 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-10 20:30）
+## 当前状态（2026-12-10 20:40）
 
-阶段：**M5 完成、M6 进行中（v0.11.1）**。五个 L1 场景 × 两类材料在本机端到端验证；
-`catalog/scenarios/` 收录 12 类场景（5 个可执行 + 7 个只出规格与检查清单）。M6 第 1 项
-（场景目录 10+）、第 3 项（材料 L2/L3 脚手架：Ogden/Yeoh/Hashin/CDP/UMAT 五条
-`SimSpec - Scaffold:` 菜单，输出参数契约、检查清单、确认与签字流程，UMAT 另生成
-`umat_stub.for`）已完成。第 2 项（单入口对话框）v0.11.0 在真机打开即崩溃，v0.11.1 已修：
-`processUpdates` 改回 `None`、布局换成原生 `FXTabBook`/`FXTabItem`、异常写消息区，
-**仍待用户在 CAE 里点一次确认**。下一步：M6 第 4 项（GitHub Release 页与插件市场文案）。
+阶段：**M5 完成、M6 四项全部完成（v0.11.1 已发布）**。五个 L1 场景 × 两类材料在本机
+端到端验证；`catalog/scenarios/` 收录 12 类场景（5 个可执行 + 7 个只出规格与检查清单）。
+M6 第 1 项（场景目录 10+）、第 3 项（材料 L2/L3 脚手架：Ogden/Yeoh/Hashin/CDP/UMAT
+五条 `SimSpec - Scaffold:` 菜单，输出参数契约、检查清单、确认与签字流程，UMAT 另生成
+`umat_stub.for`）、第 4 项（GitHub Release `v0.11.1` + `docs/市场文案.md`，资产
+`simspec-0.11.1.zip`）已完成。第 2 项（单入口对话框）v0.11.1 已修打开即崩溃
+（`processUpdates` 返回 `None`、原生 `FXTabBook`/`FXTabItem` 分页），**仍待用户在 CAE
+里点一次确认**——这是唯一未闭环项；2021–2023 兼容按用户指示暂缓。
 
 AFX 探测结论（2026-12-10，真实 GUI 进程）：`FXSwitcher`、`AFXTable`（5 参构造与
 `setTableSize/setItemText/getItemText/setColumnText/setColumnWidth`）、`FXButton` 可用；
@@ -132,23 +133,23 @@ prompt/plan/report（**未勾选建模**，所以没有生成模型，符合设�
 - [ ] **作业监控只做到"状态查询"**：没有进度条/自动刷新/完成后弹窗提示 ODB；GUI 里仍是手动重开菜单。
 - [ ] 对话框内场景下拉切换、材料目录一键套用、可编辑表格控件（AFX 事件需实测）。
 - [ ] 程序化图标未制作；工具栏按钮未加。
-- [ ] License 决策（MIT / Apache-2.0 / 专有，需用户拍板），决定后才能发布。
-- [ ] GitHub 上传 / Release（需用户账号与仓库地址）。
-- [ ] 2021–2023 兼容未实测（M6）。
+- [x] License：Apache-2.0 + NOTICE（2026-12-10，用户选定）。
+- [x] GitHub 仓库与 Release `v0.11.1`（资产 `simspec-0.11.1.zip`）。
+- [ ] 2021–2023 兼容未实测（M6，用户指示暂缓）。
 
 ## 下一步（按顺序）
 
-1. **需用户在电脑前**：开一次 CAE 2024 GUI，点验菜单/对话框/勾选建模（清单见下"待人工操作"）。
-2. License 决策（用户拍板）→ 写 LICENSE → GitHub 建仓/Release 上传（需用户账号）。
+1. **需用户在电脑前**：重启 CAE 2024，点验单入口对话框（分页切换、OK 落盘、勾选建模），清单见下"待人工操作"。
+2. 用户确认后收尾第 2 项；若控制台仍报错，按原文继续定位。
 3. 作业监控增强（进度条、自动刷新、完成后提示 ODB）与失败回滚提示。
-4. 可选 GUI 增强：场景下拉、材料一键套用、可编辑表格、程序化图标。
-5. M6：2021–2023 兼容逐条点亮。
+4. L1 catalog 扩充到 20+；L2 人工确认流程闭环；L3 规格 + 清单生成。
+5. 2021–2023 兼容逐条点亮（用户指示暂缓，排在后面）。
 
 ## 待人工操作（用户回到电脑前）
 
-- [ ] 重启 Abaqus/CAE 2024（先把残留的 CAE 进程关掉），**Plug-ins → SimSpec → SimSpec - Uniaxial tension**，
-      确认对话框能开（英文界面属正常）。
-- [ ] 直接点 **OK**（不勾建模也行）：确认 `%USERPROFILE%\.simspec\out\` 出现 spec.json / prompt.md / build_plan.json / report.json；
+- [ ] 重启 Abaqus/CAE 2024（旧 CAE 进程先关掉），**Plug-ins → SimSpec - New simulation spec...**，
+      确认对话框能开（英文界面属正常），顶部标签可在 5 个场景间切换。
+- [ ] 直接点 **OK**（不勾建模也行）：确认 `E:\Abaqus\simspec\out\` 出现 spec.json / prompt.md / build_plan.json / report.json；
       若想连模型一起，勾上 "Also build the CAE model..." 再点 OK，确认 `SimSpec-<n>.inp`。
 - [ ] 万一还是崩：把弹出的控制台窗口原文（尤其最后 20 行）截图发我，我按同路径继续查。
 - [ ] 截图（菜单、对话框、结果报告）供 README/市场页使用。
@@ -187,6 +188,11 @@ prompt/plan/report（**未勾选建模**，所以没有生成模型，符合设�
 - 探针插件必须写成 `probe*_plugin.py` 并在**模块级**执行（Abaqus 只 import 该文件，
   不调用自定义 `register()`）；探针里 `getPluginToolset()` 才是 `AFXForm` 的合法 owner
   （主窗口不行，返回 NULL）。
+- **GitHub Release 别用 PowerShell `ConvertTo-Json` 拼 body 直接 `Invoke-RestMethod`**：容易 422
+  （`For 'properties/body', {...} is not a string`）。正确做法：Python 生成 UTF-8 的
+  `tmp_release.json`（`ensure_ascii=False`），再 `curl.exe --data-binary "@文件"`；上传资产用
+  POST `upload_url?name=...` + `--data-binary "@zip"`。若返回 422 `already_exists`，说明前一次
+  其实已经传上去了，用 GET `releases/tags/<tag>` 核对 assets 即可。
 
 ## 接力协议
 
@@ -206,3 +212,9 @@ odb/dat/stt 等求解文件；同名作业重跑覆盖；`install.ps1 -DataRoot`
 狗骨试样（13 ops），inp 落在 `E:\Abaqus\simspec\out\SimSpec-1\SimSpec-1.inp`，作业已提交且
 Input File Processor 成功。**M5 人工验证通过**：安装→对话框→建模→inp→作业全链路在真实
 Windows CAE GUI 上走通；v0.8.0 已推送 GitHub（master f0e6021 + tag v0.8.0）。
+
+2026-12-10 20:40：M6 第 4 项完成——GitHub Release `v0.11.1` 已发布
+（https://github.com/Nheverivata/simspec/releases/tag/v0.11.1），资产 `simspec-0.11.1.zip`
+（128090 B）；`docs/RELEASE_NOTES.md`、`docs/市场文案.md`、`tools/make_release_payload.py`
+入库。M6 四项全部完成；唯一未闭环是第 2 项的真机点验（待用户重启 CAE 点一次菜单）。
+全套 14 个测试文件通过。
