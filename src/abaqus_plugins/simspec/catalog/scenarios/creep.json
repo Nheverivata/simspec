@@ -1,0 +1,28 @@
+{
+  "id": "creep",
+  "tier": "L2",
+  "schema": "",
+  "executable": false,
+  "family": "time_dependent",
+  "name": {
+    "zh": "单轴蠕变",
+    "en": "Uniaxial creep"
+  },
+  "summary": {
+    "zh": "恒载下的时间相关变形；需 Prony/幂律参数，当前给规格与清单。",
+    "en": "Time-dependent deformation under constant load; Prony/power-law parameters are manual in this release."
+  },
+  "checks": {
+    "zh": [
+      "加载时间要远短于蠕变时间（否则含加载段修正）",
+      "至少 3 个应力水平拟合",
+      "记录环境温度波动"
+    ],
+    "en": [
+      "Loading time must be much shorter than creep time",
+      "Fit with at least three stress levels",
+      "Log the ambient temperature variation"
+    ]
+  },
+  "source": "ISO 899-1"
+}

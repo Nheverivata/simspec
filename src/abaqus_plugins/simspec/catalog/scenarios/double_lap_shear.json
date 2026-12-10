@@ -1,0 +1,28 @@
+{
+  "id": "double_lap_shear",
+  "tier": "L2",
+  "schema": "",
+  "executable": false,
+  "family": "joint",
+  "name": {
+    "zh": "双搭接剪切",
+    "en": "Double-lap shear"
+  },
+  "summary": {
+    "zh": "胶接/焊接接头的剪切强度；需建胶层或接触，当前只给规格与清单。",
+    "en": "Shear strength of bonded/welded joints; adhesive layer or contact is manual in this release."
+  },
+  "checks": {
+    "zh": [
+      "搭接长度 > 5×胶层厚度以减小端部效应",
+      "记录胶层厚度与固化工艺",
+      "检查偏心加载引起的附加弯矩"
+    ],
+    "en": [
+      "Overlap > 5x bondline thickness to limit end effects",
+      "Record bondline thickness and cure schedule",
+      "Check secondary bending from eccentric loading"
+    ]
+  },
+  "source": "ASTM D3528 (adapt)"
+}

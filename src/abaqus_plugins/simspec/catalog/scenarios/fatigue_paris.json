@@ -1,0 +1,28 @@
+{
+  "id": "fatigue_paris",
+  "tier": "L3",
+  "schema": "",
+  "executable": false,
+  "family": "fatigue",
+  "name": {
+    "zh": "疲劳裂纹扩展（Paris）",
+    "en": "Fatigue crack growth (Paris)"
+  },
+  "summary": {
+    "zh": "预制裂纹 + 循环载荷，拟合 da/dN-ΔK；需 XFEM/VCCT 或用户子程序。",
+    "en": "Pre-crack plus cyclic load to fit da/dN vs delta-K; XFEM/VCCT or user subroutines required."
+  },
+  "checks": {
+    "zh": [
+      "先做裂纹尖端网格收敛",
+      "应力比 R 与频率要记录",
+      "区分门槛区/稳态区/失稳区"
+    ],
+    "en": [
+      "Run a crack-tip mesh convergence first",
+      "Record stress ratio R and frequency",
+      "Separate threshold, steady and unstable regions"
+    ]
+  },
+  "source": "ASTM E647"
+}

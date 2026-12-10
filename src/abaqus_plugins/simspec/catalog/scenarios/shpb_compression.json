@@ -1,0 +1,28 @@
+{
+  "id": "shpb_compression",
+  "tier": "L2",
+  "schema": "",
+  "executable": false,
+  "family": "dynamic",
+  "name": {
+    "zh": "分离式霍普金森压杆（SHPB）",
+    "en": "Split Hopkinson pressure bar"
+  },
+  "summary": {
+    "zh": "高应变率（10^2–10^4 /s）压缩；需入射/透射杆与波形整形，当前版本只生成规格与检查清单，不自动建模。",
+    "en": "High-strain-rate compression; bars and pulse shaping are manual in this release - spec and checklist only."
+  },
+  "checks": {
+    "zh": [
+      "一维应力波假设：试样长径比 0.5–1.0",
+      "检查透射信号信噪比与弥散校正",
+      "用三波法或二波法处理，明确所用公式"
+    ],
+    "en": [
+      "1-D wave assumption: specimen length/diameter 0.5-1.0",
+      "Check transmitted signal SNR and dispersion correction",
+      "State whether two-wave or three-wave reduction is used"
+    ]
+  },
+  "source": "Kolsky bar practice"
+}

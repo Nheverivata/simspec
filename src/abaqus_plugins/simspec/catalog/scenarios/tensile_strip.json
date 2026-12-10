@@ -1,0 +1,28 @@
+{
+  "id": "tensile_strip",
+  "tier": "L1",
+  "schema": "tensile_strip",
+  "executable": true,
+  "family": "quasi_static",
+  "name": {
+    "zh": "条状试样拉伸",
+    "en": "Strip tension"
+  },
+  "summary": {
+    "zh": "等宽条状试样，适合薄膜/片材/打印件；无哑铃过渡，断裂位置更随机。",
+    "en": "Equal-width strip for films, sheets and printed parts."
+  },
+  "checks": {
+    "zh": [
+      "条状试样断在夹持根部属夹具效应，需剔除",
+      "建议同时报名义应力-应变与原位视频",
+      "厚宽比 < 1:5 时注意平面应力假设"
+    ],
+    "en": [
+      "A break at the grip is a fixture effect: discard it",
+      "Report nominal stress-strain and, ideally, in-situ video",
+      "Mind plane-stress assumptions when thickness/width < 1:5"
+    ]
+  },
+  "source": "ASTM D882 (adapt)"
+}

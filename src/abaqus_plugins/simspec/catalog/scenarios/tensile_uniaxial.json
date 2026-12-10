@@ -1,0 +1,28 @@
+{
+  "id": "tensile_uniaxial",
+  "tier": "L1",
+  "schema": "tensile_uniaxial",
+  "executable": true,
+  "family": "quasi_static",
+  "name": {
+    "zh": "单轴拉伸",
+    "en": "Uniaxial tension"
+  },
+  "summary": {
+    "zh": "哑铃形或矩形试样，下端固支、上端位移加载，至断裂或指定位移。",
+    "en": "Dogbone or rectangular specimen, bottom fixed, top displacement-driven."
+  },
+  "checks": {
+    "zh": [
+      "断裂位置应落在标距段内",
+      "弹性模量取 0.05%–0.25% 应变区间",
+      "检查夹持段是否有明显应力集中"
+    ],
+    "en": [
+      "Fracture should fall inside the gauge section",
+      "Take the modulus from the 0.05%-0.25% strain window",
+      "Check stress concentration at the grips"
+    ]
+  },
+  "source": "GB/T 1040.2 / ISO 527-2"
+}

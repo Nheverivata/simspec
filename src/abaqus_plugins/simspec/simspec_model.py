@@ -5,8 +5,8 @@ The plan is plain data (a list of ``op`` dicts).  Two consumers share it:
 tests assert on the ops without needing CAE.  Keeping the geometry decisions
 here means the GUI, the kernel command and the tests cannot drift apart.
 
-Only the three M2 scenarios are understood; anything else raises
-:class:`ModelError` instead of guessing.
+Only the analysis types with a deterministic builder are understood; anything
+else raises :class:`ModelError` instead of guessing.
 """
 
 import copy
@@ -93,8 +93,12 @@ def build_plan(spec, schema, lang="zh"):
     analysis = schema.analysis_type
     if analysis == "tensile_uniaxial":
         ops, warnings = _tensile_ops(spec)
+    elif analysis == "tensile_strip":
+        ops, warnings = _strip_ops(spec)
     elif analysis == "compression_uniaxial":
         ops, warnings = _compression_ops(spec)
+    elif analysis == "compression_block":
+        ops, warnings = _block_compression_ops(spec)
     elif analysis == "three_point_bending":
         ops, warnings = _bending_ops(spec)
     else:
@@ -296,6 +300,83 @@ def _tensile_ops(spec):
     ops.append({"op": "bc", "name": "BC-Top", "step": "Step-1",
                 "region": "Top", "type": "displacement",
                 "u3": float(spec["boundary"]["topDisplacement"])})
+    ops.append(_mesh_op(spec))
+    ops.append(_output_op(spec))
+    ops.append(_job_op(spec))
+    return ops, warnings
+
+
+def _strip_ops(spec):
+    """Flat strip: the tensile flow without the dogbone branch."""
+    specimen = spec["specimen"]
+    length = float(specimen["length"])
+    width = float(specimen["width"])
+    thickness = float(specimen["thickness"])
+    warnings = []
+
+    geometry = {"kind": "box", "length": length, "width": width,
+                "thickness": thickness, "gaugeWidth": width}
+    ops = _header_ops(spec["job"].get("name") or "SimSpec-Model")
+    ops.append({"op": "part", "name": "Specimen", "geometry": geometry})
+    ops.append(_face_set("Bottom", z_min=0.0, z_max=_GEOM_EPS,
+                         y_min=-width, y_max=width))
+    ops.append(_face_set("Top", z_min=thickness - _GEOM_EPS, z_max=thickness,
+                         y_min=-width, y_max=width))
+    ops.append(_material_op(spec, warnings))
+    ops.append(_section_op(spec["material"].get("name") or "Material-1"))
+    ops.append(_assembly_op())
+    ops.append(_step_op(spec))
+
+    bottom = spec["boundary"].get("bottomCondition", "encastre")
+    if bottom == "encastre":
+        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
+                    "region": "Bottom", "type": "encastre"})
+    else:
+        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
+                    "region": "Bottom", "type": "u3_zero"})
+
+    ops.append({"op": "bc", "name": "BC-Top", "step": "Step-1",
+                "region": "Top", "type": "displacement",
+                "u3": float(spec["boundary"]["topDisplacement"])})
+    ops.append(_mesh_op(spec))
+    ops.append(_output_op(spec))
+    ops.append(_job_op(spec))
+    return ops, warnings
+
+
+def _block_compression_ops(spec):
+    """Rectangular block compressed between platens (no platen bodies)."""
+    specimen = spec["specimen"]
+    length = float(specimen["length"])
+    width = float(specimen["width"])
+    height = float(specimen["height"])
+    warnings = []
+    if float(specimen.get("platenFriction") or 0.0) > 0.0:
+        warnings.append(_approx("platen_friction"))
+
+    geometry = {"kind": "box", "length": length, "width": width,
+                "thickness": height}
+    ops = _header_ops(spec["job"].get("name") or "SimSpec-Model")
+    ops.append({"op": "part", "name": "Specimen", "geometry": geometry})
+    ops.append(_face_set("Bottom", z_min=0.0, z_max=_GEOM_EPS,
+                         y_min=-width, y_max=width))
+    ops.append(_face_set("Top", z_min=height - _GEOM_EPS, z_max=height,
+                         y_min=-width, y_max=width))
+    ops.append(_material_op(spec, warnings))
+    ops.append(_section_op(spec["material"].get("name") or "Material-1"))
+    ops.append(_assembly_op())
+    ops.append(_step_op(spec))
+
+    bottom = spec["boundary"].get("bottomCondition", "encastre")
+    if bottom == "encastre":
+        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
+                    "region": "Bottom", "type": "encastre"})
+    else:
+        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
+                    "region": "Bottom", "type": "u3_zero"})
+    ops.append({"op": "bc", "name": "BC-Top", "step": "Step-1",
+                "region": "Top", "type": "displacement",
+                "u3": -float(spec["boundary"]["topDisplacement"])})
     ops.append(_mesh_op(spec))
     ops.append(_output_op(spec))
     ops.append(_job_op(spec))

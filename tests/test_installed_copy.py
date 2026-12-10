@@ -36,9 +36,10 @@ def main():
     import simspec_output
 
     check("pure-Python modules import from the installed copy", True)
-    check("installed copy ships the three scenarios",
+    check("installed copy ships the five L1 scenarios",
           set(simspec_schema.list_schema_ids()) == {
-              "compression_uniaxial", "tensile_uniaxial", "three_point_bending"},
+              "compression_uniaxial", "tensile_uniaxial", "three_point_bending",
+              "tensile_strip", "compression_block"},
           simspec_schema.list_schema_ids())
     check("installed copy ships the material catalog",
           simspec_catalog.get_entry("materials", "pla") is not None)

@@ -3,6 +3,25 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.9.0] - 2026-12-10
+
+### Added
+- 场景目录 `catalog/scenarios/`：12 类实验场景（单轴拉伸、条状拉伸、单轴压缩、块体压缩、
+  三点弯曲、SHPB 压缩、双搭接剪切、DMA、单轴蠕变、双轴拉伸、疲劳裂纹扩展、热-力耦合），
+  每条含中英文名称/摘要/检查清单/依据标准与能力级别；5 个 L1 场景可自动建模。
+- 两份新 schema：`tensile_strip`（条状试样拉伸）、`compression_block`（块体压缩），
+  由 `tools/make_catalog_scenarios.py` 生成，菜单按钮自动出现。
+- `simspec_model` 新增 `_strip_ops` / `_block_compression_ops` 建模分派；条状试样按
+  等宽 box 建几何，块体压缩按长方箱建几何并施加负向压下位移。
+- `simspec_prompt`：`prompt.md` 新增「场景说明」段（名称、摘要、检查清单、依据、能力级别），
+  `plan.md` 的部件描述按场景几何族（拉伸/压缩/弯曲）分别生成，不再出现空占位。
+- `tests/test_catalog.py`（67 项）：场景目录结构、schema 交叉引用、两个新 builder 的
+  op 断言、prompt/plan 文案断言、目录条目非法值拒绝。
+
+### Changed
+- `simspec_catalog`：`KINDS` 增加 `scenarios`，条目键与校验按 kind 分派
+  （`executable` 场景必须带 schema，`tier` 限定 L1/L2/L3，`checks` 必须中英双语）。
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

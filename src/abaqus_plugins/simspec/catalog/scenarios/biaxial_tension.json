@@ -1,0 +1,28 @@
+{
+  "id": "biaxial_tension",
+  "tier": "L3",
+  "schema": "",
+  "executable": false,
+  "family": "multiaxial",
+  "name": {
+    "zh": "双轴拉伸",
+    "en": "Biaxial tension"
+  },
+  "summary": {
+    "zh": "十字试样双向加载，用于各向异性/屈服面标定；需自定义夹具与边界。",
+    "en": "Cruciform specimen loaded in two directions for yield-surface calibration; custom fixture and BCs required."
+  },
+  "checks": {
+    "zh": [
+      "十字臂开槽以把应变集中到中心区",
+      "用 DIC 验证中心区应变均匀性",
+      "至少 3 个加载比例（1:0、1:1、0:1、1:-1）"
+    ],
+    "en": [
+      "Slit the arms so strain concentrates in the centre",
+      "Use DIC to verify centre strain uniformity",
+      "Cover at least three load ratios (1:0, 1:1, 0:1, 1:-1)"
+    ]
+  },
+  "source": "ISO 16842 (adapt)"
+}

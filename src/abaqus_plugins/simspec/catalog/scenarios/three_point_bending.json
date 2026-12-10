@@ -1,0 +1,28 @@
+{
+  "id": "three_point_bending",
+  "tier": "L1",
+  "schema": "three_point_bending",
+  "executable": true,
+  "family": "quasi_static",
+  "name": {
+    "zh": "三点弯曲",
+    "en": "Three-point bending"
+  },
+  "summary": {
+    "zh": "矩形梁两支点+压头，报弯曲模量与弯曲强度。",
+    "en": "Rectangular beam on two supports with a central punch."
+  },
+  "checks": {
+    "zh": [
+      "跨距/厚度建议 16:1（ISO 178）",
+      "压头与支点半径会影响局部压痕",
+      "断裂后检查是否伴随层间/剪切破坏"
+    ],
+    "en": [
+      "Span/thickness around 16:1 (ISO 178)",
+      "Punch and support radii bias local indentation",
+      "After fracture check for delamination or shear failure"
+    ]
+  },
+  "source": "ISO 178 / ASTM D790"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "compression_uniaxial",
+  "tier": "L1",
+  "schema": "compression_uniaxial",
+  "executable": true,
+  "family": "quasi_static",
+  "name": {
+    "zh": "单轴压缩",
+    "en": "Uniaxial compression"
+  },
+  "summary": {
+    "zh": "圆柱试样置于压板间压缩，适合泡沫/橡胶/聚合物的模量与屈服对比。",
+    "en": "Cylindrical specimen compressed between platens."
+  },
+  "checks": {
+    "zh": [
+      "高度/直径 ≥ 2 以减少端部约束影响",
+      "记录压板摩擦（有/无润滑）",
+      "泡沫需报平台应力与致密化应变"
+    ],
+    "en": [
+      "Height/diameter >= 2 to reduce end constraints",
+      "Record platen friction (lubricated or not)",
+      "For foams report plateau stress and densification strain"
+    ]
+  },
+  "source": "ASTM D695 / ISO 604"
+}

@@ -1,103 +1,139 @@
-"""Catalog tests: loading, lookup, document application and spec warnings."""
+"""Tests for the scenario catalog and the two M6 model builders."""
 
-import copy
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-PLUGIN_DIR = os.path.join(ROOT, "src", "abaqus_plugins", "simspec")
-sys.path.insert(0, PLUGIN_DIR)
 sys.path.insert(0, HERE)
 
-import fixtures  # noqa: E402
+import fixtures  # noqa: E402,F401  (adds the plug-in directory to sys.path)
+
 import simspec_catalog as catalog  # noqa: E402
-import simspec_schema  # noqa: E402
-import simspec_spec  # noqa: E402
+import simspec_model as model_mod  # noqa: E402
+import simspec_prompt as prompt_mod  # noqa: E402
+import simspec_schema as schema_mod  # noqa: E402
+import simspec_spec as spec_mod  # noqa: E402
 
 FAILURES = []
+CHECKS = 0
 
 
 def check(name, condition, detail=""):
+    global CHECKS
+    CHECKS += 1
     if condition:
         print("PASS  %s" % name)
     else:
-        FAILURES.append(name)
+        FAILURES.append((name, detail))
         print("FAIL  %s  %s" % (name, detail))
 
 
 def main():
-    data = catalog.load_catalog()
-    check("two kinds are loaded", set(data) == {"materials", "models"}, sorted(data))
-    check("bundled materials include PLA and TPU",
-          {"pla", "tpu"} <= {m["id"] for m in data["materials"]},
-          sorted(m["id"] for m in data["materials"]))
-    check("bundled models include the three presets",
-          {"von_mises_plastic", "mooney_rivlin", "ogden"} <= {m["id"] for m in data["models"]},
-          sorted(m["id"] for m in data["models"]))
+    scenarios = catalog.entries("scenarios")
+    check("catalog carries 12 scenarios", len(scenarios) == 12, len(scenarios))
+    check("scenarios are sorted by id",
+          [entry["id"] for entry in scenarios] ==
+          sorted(entry["id"] for entry in scenarios))
 
-    check("every entry carries both names",
-          all(m["name"].get("zh") and m["name"].get("en") for m in data["materials"]))
-    check("entries are discovered with a stable id",
-          catalog.get_entry("materials", "pla")["id"] == "pla")
+    executable = [entry for entry in scenarios if entry["executable"]]
+    check("five executable scenarios", len(executable) == 5, len(executable))
 
-    check("lookup is case-insensitive", catalog.find("materials", "PLA") is not None)
-    check("lookup matches aliases", catalog.find("materials", "聚乳酸") is not None)
-    check("lookup misses unknown names", catalog.find("materials", "unobtainium") is None)
+    schema_ids = set(schema_mod.list_schema_ids())
+    for entry in executable:
+        check("scenario %s points at an existing schema" % entry["id"],
+              entry["schema"] in schema_ids, entry["schema"])
+        schema = schema_mod.load_schema(entry["schema"])
+        check("scenario %s matches its analysis type" % entry["id"],
+              schema.analysis_type == entry["id"],
+              (entry["id"], schema.analysis_type))
 
-    schema = simspec_schema.load_schema("tensile_uniaxial")
-    spec = fixtures.valid_spec()
-    check("default spec carries the PLA name", spec["material"]["name"] == "PLA")
+    for entry in scenarios:
+        check("scenario %s has zh and en name" % entry["id"],
+              bool(entry["name"].get("zh")) and bool(entry["name"].get("en")))
+        check("scenario %s has checks in both languages" % entry["id"],
+              bool(entry["checks"]["zh"]) and bool(entry["checks"]["en"]))
+        check("scenario %s names a tier" % entry["id"],
+              entry["tier"] in ("L1", "L2", "L3"), entry["tier"])
 
-    pla = catalog.get_entry("materials", "pla")
-    before = copy.deepcopy(pla)
-    catalog.apply_document(pla, spec)
-    check("material preset fills properties",
-          spec["material"]["youngsModulus"] == 3500, spec["material"].get("youngsModulus"))
-    check("applying a preset does not mutate the catalog", pla == before)
+    data_only = [entry for entry in scenarios if not entry["executable"]]
+    check("data-only scenarios carry no schema",
+          all(not entry["schema"] for entry in data_only))
 
-    tpu_spec = simspec_spec.default_spec(schema)
-    catalog.apply_document(catalog.get_entry("materials", "tpu"), tpu_spec)
-    check("TPU preset switches the material model",
-          tpu_spec["material"]["model"] == "hyperelastic_mooney",
-          tpu_spec["material"].get("model"))
-    check("TPU preset fills the Mooney constants",
-          tpu_spec["material"]["c10"] == 8.0 and tpu_spec["material"]["c01"] == 2.0,
-          tpu_spec["material"].get("c10"))
+    # --- model builders ---------------------------------------------------
+    strip_schema = schema_mod.load_schema("tensile_strip")
+    strip_spec = spec_mod.default_spec(strip_schema)
+    report = spec_mod.validate_spec(strip_spec, strip_schema)
+    check("strip default spec validates", report.ok(), report.format("zh"))
+    strip_plan = model_mod.build_plan(strip_spec, strip_schema)
+    part = strip_plan.ops[1]
+    check("strip part is a box", part["geometry"]["kind"] == "box",
+          part["geometry"])
+    check("strip plan has no stepped-shoulder warning",
+          not any(w.get("code") == "APPROX_DOGBONE_STEPPED"
+                  for w in strip_plan.warnings))
+    strip_text = prompt_mod.render_plan(strip_spec, strip_schema, "zh")
+    check("strip plan never shows a gauge placeholder", "标距 —" not in strip_text)
 
-    report = simspec_spec.validate_spec(fixtures.valid_spec(), schema)
-    check("known material name produces no catalog warning",
-          all(issue.code != "SPEC_W_CATALOG" for issue in report.warnings),
-          [issue.render("zh") for issue in report.warnings])
+    block_schema = schema_mod.load_schema("compression_block")
+    block_spec = spec_mod.default_spec(block_schema)
+    report = spec_mod.validate_spec(block_spec, block_schema)
+    check("block default spec validates", report.ok(), report.format("zh"))
+    block_plan = model_mod.build_plan(block_spec, block_schema)
+    check("block part is a box", block_plan.ops[1]["geometry"]["kind"] == "box")
+    top = [op for op in block_plan.ops
+           if op.get("op") == "bc" and op.get("region") == "Top"][0]
+    check("block top displacement compresses", top["u3"] < 0, top["u3"])
+    check("block warns about the missing platen contact",
+          any(w.get("code") == "APPROX_PLATEN_FRICTION"
+              for w in block_plan.warnings))
+    block_text = prompt_mod.render_plan(block_spec, block_schema, "zh")
+    check("block plan describes the block", "长方体试样" in block_text, block_text[:500])
 
-    bad = fixtures.valid_spec()
-    bad["material"]["name"] = "UNOBTAINIUM-42"
-    report = simspec_spec.validate_spec(bad, schema)
-    catalog_warnings = [w for w in report.warnings if w.code == "SPEC_W_CATALOG"]
-    check("unknown material name warns", len(catalog_warnings) == 1, len(catalog_warnings))
-    check("warning names the offending path",
-          catalog_warnings[0].path == "material.name", catalog_warnings[0].path)
-    check("warning names the unknown value",
-          "UNOBTAINIUM-42" in catalog_warnings[0].render("zh"),
-          catalog_warnings[0].render("zh"))
+    # --- prompt blocks ----------------------------------------------------
+    tensor_schema = schema_mod.load_schema("tensile_uniaxial")
+    tensor_spec = spec_mod.default_spec(tensor_schema)
+    text = prompt_mod.render_prompt(tensor_spec, tensor_schema, "zh")
+    check("prompt has a scenario section", "## 场景说明" in text)
+    check("prompt lists the scenario checklist", "检查清单" in text)
+    check("prompt cites the standard", "GB/T 1040" in text)
+    en_text = prompt_mod.render_prompt(tensor_spec, tensor_schema, "en")
+    check("English prompt has a scenario section", "## Scenario" in en_text)
+    check("English prompt lists the checklist", "Checklist" in en_text)
 
-    bad_schema = copy.deepcopy(schema.doc)
-    for section in bad_schema["sections"]:
-        for field in section["fields"]:
-            if field["id"] == "name" and section["id"] == "material":
-                field["catalog"] = "widgets"
-    problems = simspec_schema.validate_schema(bad_schema)
-    check("unknown catalog kind is rejected",
-          any("widgets" in problem for problem in problems), problems)
+    shpb = catalog.get_entry("scenarios", "shpb_compression")
+    check("SHPB is catalogued as data-only",
+          shpb is not None and not shpb["executable"])
 
-    check("models expose their tier",
-          catalog.get_entry("models", "ogden")["tier"] in ("L1", "L2", "L3"))
+    # --- entry validation -------------------------------------------------
+    bad_tier = {"id": "x", "tier": "L9",
+                "name": {"zh": "x", "en": "x"},
+                "summary": {"zh": "x", "en": "x"},
+                "checks": {"zh": [], "en": []}}
+    try:
+        catalog._normalise_entry(bad_tier, "x.json", "scenarios")
+        rejected = False
+    except catalog.CatalogError:
+        rejected = True
+    check("unknown tier is rejected", rejected)
 
-    print("-" * 60)
+    missing_schema = dict(bad_tier)
+    missing_schema["tier"] = "L1"
+    missing_schema["executable"] = True
+    missing_schema["schema"] = ""
+    try:
+        catalog._normalise_entry(missing_schema, "x.json", "scenarios")
+        rejected = False
+    except catalog.CatalogError:
+        rejected = True
+    check("executable scenario without schema is rejected", rejected)
+
+    print("")
     if FAILURES:
-        print("%d checks failed" % len(FAILURES))
+        print("FAILED %d/%d" % (len(FAILURES), CHECKS))
+        for name, detail in FAILURES:
+            print(" - %s %s" % (name, detail))
         return 1
-    print("catalog test passed")
+    print("OK  %d checks passed" % CHECKS)
     return 0
 
 

@@ -1,0 +1,28 @@
+{
+  "id": "compression_block",
+  "tier": "L1",
+  "schema": "compression_block",
+  "executable": true,
+  "family": "quasi_static",
+  "name": {
+    "zh": "块体压缩",
+    "en": "Block compression"
+  },
+  "summary": {
+    "zh": "长方体试样压缩，几何更接近实际打印件/缓冲块。",
+    "en": "Rectangular block compression, closer to printed or cushioning parts."
+  },
+  "checks": {
+    "zh": [
+      "长宽不等时注意两个方向的约束差异",
+      "高宽比 < 1 时端部摩擦影响显著",
+      "泡沫/橡胶建议用位移控制并限制最大压缩率"
+    ],
+    "en": [
+      "Unequal length/width means different constraints per direction",
+      "End friction dominates when height/width < 1",
+      "Use displacement control and cap the compression ratio"
+    ]
+  },
+  "source": "ISO 604 (adapt)"
+}

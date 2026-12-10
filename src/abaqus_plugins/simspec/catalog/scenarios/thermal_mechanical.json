@@ -1,0 +1,28 @@
+{
+  "id": "thermal_mechanical",
+  "tier": "L3",
+  "schema": "",
+  "executable": false,
+  "family": "multiphysics",
+  "name": {
+    "zh": "热-力耦合",
+    "en": "Thermo-mechanical coupling"
+  },
+  "summary": {
+    "zh": "温度场与应力场耦合（顺序耦合或全耦合）；需传热参数与热膨胀。",
+    "en": "Coupled thermal-stress analysis (sequential or fully coupled); heat-transfer and expansion data required."
+  },
+  "checks": {
+    "zh": [
+      "先做纯传热验证温度场",
+      "确认参考温度与初始温度",
+      "检查热应变与约束的相互作用"
+    ],
+    "en": [
+      "Validate the temperature field with a pure heat-transfer run",
+      "Confirm reference and initial temperatures",
+      "Check interaction between thermal strain and constraints"
+    ]
+  },
+  "source": "Abaqus coupled temperature-displacement"
+}

@@ -36,6 +36,10 @@ _L10N = {
         "version": "spec 版本", "analysis": "场景", "units": "单位制",
         "confidence": "置信级别", "summary": "问题统计",
         "step": "步骤",
+        "scenario": "## 场景说明",
+        "scenario_checks": "检查清单",
+        "scenario_source": "依据",
+        "scenario_only_spec": "> 本版本只生成规格与检查清单，不自动建模。",
     },
     "en": {
         "doc_title": "# Simulation specification: %s",
@@ -58,6 +62,10 @@ _L10N = {
         "version": "spec version", "analysis": "Scenario", "units": "Unit system",
         "confidence": "Confidence", "summary": "Issue summary",
         "step": "Step",
+        "scenario": "## Scenario",
+        "scenario_checks": "Checklist",
+        "scenario_source": "Reference",
+        "scenario_only_spec": "> This release only renders the spec and checklist; it does not build the model.",
     },
 }
 
@@ -139,6 +147,7 @@ def render_prompt(spec, schema, lang="zh"):
                 lines.extend(_table_block(field, value, lang))
                 lines.append("")
 
+    lines.extend(_scenario_block(schema, lang))
     lines.extend(_catalog_block(schema, lang))
 
     lines.extend([text["validation"], ""])
@@ -159,6 +168,35 @@ def render_prompt(spec, schema, lang="zh"):
     lines.extend(["- " + item for item in _acceptance(spec, schema, lang)])
     lines.append("")
     return "\n".join(lines)
+
+
+def _scenario_block(schema, lang):
+    """Describe the catalog scenario this schema belongs to (when known)."""
+    text = _t(lang)
+    try:
+        entry = catalog.get_entry("scenarios", schema.analysis_type)
+    except catalog.CatalogError:
+        entry = None
+    if not entry:
+        return []
+    lines = ["%s（%s）" % (text["scenario"], entry["id"]), ""]
+    lines.append(entry["name"].get(lang) or entry["name"]["zh"])
+    lines.append("")
+    summary = entry["summary"].get(lang) or entry["summary"]["zh"]
+    lines.append(summary)
+    lines.append("")
+    lines.append("%s：" % text["scenario_checks"])
+    checks = entry["checks"].get(lang) or entry["checks"]["zh"]
+    for item in checks:
+        lines.append("- " + item)
+    if entry.get("source"):
+        lines.append("")
+        lines.append("%s：%s" % (text["scenario_source"], entry["source"]))
+    if not entry.get("executable"):
+        lines.append("")
+        lines.append(text["scenario_only_spec"])
+    lines.append("")
+    return lines
 
 
 def _catalog_block(schema, lang):
@@ -269,6 +307,48 @@ def review_hints(spec, schema, lang):
     return hints
 
 
+def _part_bullets(spec, schema, lang):
+    """One-line part description that matches the schema's geometry family."""
+    zh = lang != "en"
+    specimen = _section_body(spec, "specimen")
+
+    def g(key):
+        value = specimen.get(key)
+        return _fmt(value) if value is not None else "—"
+
+    analysis = schema.analysis_type
+    if analysis in ("tensile_uniaxial", "tensile_strip"):
+        form_field = specimen_field(schema, "specimen", "form")
+        form = specimen.get("form")
+        if form_field:
+            head = ("形状 %s。" % _enum_label(form_field, form, lang)) if zh \
+                else ("Form %s." % _enum_label(form_field, form, lang))
+        else:
+            head = "条状试样。" if zh else "Flat strip."
+        body = ("总长 %s mm，夹持宽度 %s mm，厚度 %s mm。"
+                % (g("length"), g("width"), g("thickness"))) if zh else \
+               ("Length %s mm, width %s mm, thickness %s mm."
+                % (g("length"), g("width"), g("thickness")))
+        items = [head, body]
+        if specimen.get("gaugeLength") is not None:
+            items.append(("标距 %s mm × 宽 %s mm。" % (g("gaugeLength"), g("gaugeWidth")))
+                         if zh else
+                         ("Gauge %s mm x %s mm." % (g("gaugeLength"), g("gaugeWidth"))))
+        return items
+    if analysis == "compression_uniaxial":
+        return [("圆柱试样，直径 %s mm，高 %s mm。" if zh
+                 else "Cylinder, diameter %s mm, height %s mm.") % (g("diameter"), g("height"))]
+    if analysis == "compression_block":
+        return [("长方体试样，长 %s mm，宽 %s mm，高 %s mm。" if zh
+                 else "Block, length %s mm, width %s mm, height %s mm.")
+                % (g("length"), g("width"), g("height"))]
+    if analysis == "three_point_bending":
+        return [("矩形梁，长 %s mm，宽 %s mm，厚 %s mm，跨距 %s mm。" if zh
+                 else "Rectangular beam, length %s mm, width %s mm, thickness %s mm, span %s mm.")
+                % (g("length"), g("width"), g("thickness"), g("span"))]
+    return [("按 spec 尺寸创建实体部件。" if zh else "Create the solid part from the spec dimensions.")]
+
+
 def render_plan(spec, schema, lang="zh"):
     """Return the deterministic build plan (markdown)."""
     text = _t(lang)
@@ -288,12 +368,7 @@ def render_plan(spec, schema, lang="zh"):
     lines = [text["plan_title"] % schema.title_for(lang), ""]
     steps = []
     if zh:
-        steps.append(("1. 部件", [
-            "创建三维实体部件，形状 %s。" % _enum_label(specimen_field(schema, "specimen", "form"), specimen.get("form"), "zh"),
-            "总长 %s mm，夹持宽度 %s mm，厚度 %s mm，标距 %s mm × 宽 %s mm。"
-            % (g(specimen, "length"), g(specimen, "width"), g(specimen, "thickness"),
-               g(specimen, "gaugeLength"), g(specimen, "gaugeWidth")),
-        ]))
+        steps.append(("1. 部件", _part_bullets(spec, schema, "zh")))
         steps.append(("2. 材料", [
             "名称 %s；本构 %s。" % (g(material, "name"),
                                   _enum_label(specimen_field(schema, "material", "model"), material.get("model"), "zh")),
@@ -327,12 +402,7 @@ def render_plan(spec, schema, lang="zh"):
         steps.append(("8. 作业", ["作业名 %s；并行核数 %s；内存上限 %s%%。"
                                 % (g(job, "name"), g(job, "cpus"), g(job, "memoryPercent"))]))
     else:
-        steps.append(("1. Part", [
-            "Create a 3D solid part, form: %s." % _enum_label(specimen_field(schema, "specimen", "form"), specimen.get("form"), "en"),
-            "Length %s mm, grip width %s mm, thickness %s mm, gauge %s mm x %s mm."
-            % (g(specimen, "length"), g(specimen, "width"), g(specimen, "thickness"),
-               g(specimen, "gaugeLength"), g(specimen, "gaugeWidth")),
-        ]))
+        steps.append(("1. Part", _part_bullets(spec, schema, "en")))
         steps.append(("2. Material", [
             "Name %s; model %s." % (g(material, "name"),
                                     _enum_label(specimen_field(schema, "material", "model"), material.get("model"), "en")),

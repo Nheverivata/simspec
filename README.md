@@ -1,6 +1,7 @@
 # SimSpec — Abaqus Simulation Spec Assistant
 
-> Status: **M4 完成、M5 打包中（v0.6.5）**。插件可在 Abaqus/CAE 2024 里加载：填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态。
+> Status: **M5 完成、M6 进行中（v0.9.0）**。插件可在 Abaqus/CAE 2024 里加载：选场景 → 填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态。
+> 场景目录（`catalog/scenarios/`）收录 12 类实验场景：5 个 L1 可自动建模（单轴拉伸、条状拉伸、单轴压缩、块体压缩、三点弯曲），7 个 L2/L3 只生成规格与检查清单。新增 L1 场景 = 一份 schema + 一个建模分派。
 > 完整用户手册见 [`docs/使用手册.md`](docs/使用手册.md)；英文 README 见 [`README.en.md`](README.en.md)。
 
 SimSpec is an Abaqus/CAE plug-in that turns a natural-language simulation request into a
@@ -31,7 +32,7 @@ letting the language model invent parameters.
 4. 打开 `%USERPROFILE%\.simspec\out\<作业名>\report.md` 看结果；`spec.json` 即唯一权威输入。
 5. 求解中或求解后，用 **Plug-ins → SimSpec → 查看作业状态…** 看状态与增量进度（只读，不阻塞求解）。
 
-示例 spec 在 `examples/`：`pla_tensile`、`tpu_tensile`、`pla_compression`、`tpu_compression`、`pla_bending`。三种场景（单轴拉/压、三点弯）× 两类材料（弹塑性 PLA、超弹性 TPU）均已端到端求解验证。
+示例 spec 在 `examples/`：`pla_tensile`、`tpu_tensile`、`pla_compression`、`tpu_compression`、`pla_bending`。三种经典场景（单轴拉/压、三点弯）× 两类材料（弹塑性 PLA、超弹性 TPU）均已端到端求解验证；另有条状拉伸与块体压缩两个几何变体（只做无界面建模验证）。
 
 命令行复现见 [`docs/使用手册.md`](docs/使用手册.md) 第 3 节。
 

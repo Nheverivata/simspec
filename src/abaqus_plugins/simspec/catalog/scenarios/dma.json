@@ -1,0 +1,28 @@
+{
+  "id": "dma",
+  "tier": "L2",
+  "schema": "",
+  "executable": false,
+  "family": "dynamic",
+  "name": {
+    "zh": "动态力学分析（DMA）",
+    "en": "Dynamic mechanical analysis"
+  },
+  "summary": {
+    "zh": "温度/频率扫描测储能/损耗模量与 tanδ；当前版本给规格与检查清单。",
+    "en": "Temperature/frequency sweeps for storage/loss moduli and tan delta; spec and checklist only."
+  },
+  "checks": {
+    "zh": [
+      "确认线性黏弹区（应变扫描）",
+      "升温速率与频率要记录并保持一致",
+      "tanδ 峰温与玻璃化转变的判定方法要写明"
+    ],
+    "en": [
+      "Confirm the linear viscoelastic region first",
+      "Record and keep heating rate and frequency consistent",
+      "State how Tg is read from the tan delta peak"
+    ]
+  },
+  "source": "ISO 6721"
+}

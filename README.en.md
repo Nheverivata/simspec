@@ -4,9 +4,10 @@
 > specification**, then into a complete Abaqus model — without letting a language model
 > invent parameters.
 
-Status: **M4 done, M5 packaging in progress (v0.6.1)** — three scenarios × two material families
-verified end-to-end (elastic-plastic PLA, hyperelastic TPU) inside Abaqus/CAE 2024.
-The job status can be inspected from the menu or from scripts (v0.6.1).
+Status: **M5 done, M6 in progress (v0.9.0)** — five executable L1 scenarios (tension,
+strip tension, compression, block compression, three-point bending) across two material
+families, verified end-to-end inside Abaqus/CAE 2024. Seven L2/L3 scenarios are catalogued
+as spec + checklist only (`catalog/scenarios/`).
 
 ## Why
 
@@ -67,8 +68,9 @@ three-point bending case.
 | L3 | spec + checklist + placeholder input only | UMAT / VUMAT / UMATHT / VUMATHT / UEL / USDFLD (need a Fortran compiler) |
 
 Today the working set is deliberately small: single-step static tension/compression/
-bending with `linear_elastic`, `isotropic_plastic` and `hyperelastic_mooney`. Everything
-else is catalogued and **refuses to build** instead of silently degrading.
+bending (incl. strip and block geometry variants) with `linear_elastic`,
+`isotropic_plastic` and `hyperelastic_mooney`. Everything else is catalogued and
+**refuses to build** instead of silently degrading.
 
 ## Known approximations (always reported)
 

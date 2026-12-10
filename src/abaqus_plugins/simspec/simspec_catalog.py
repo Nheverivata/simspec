@@ -37,11 +37,19 @@ __all__ = [
 ]
 
 CATALOG_SUBDIR = "catalog"
-KINDS = ("materials", "models")
+KINDS = ("materials", "models", "scenarios")
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
-_ENTRY_KEYS = ("id", "kind", "tier", "name", "aliases", "document", "notes",
-               "source", "schemaModels")
+_SCENARIO_TIERS = ("L1", "L2", "L3")
+
+_ENTRY_KEYS = {
+    "materials": ("id", "kind", "tier", "name", "aliases", "document", "notes",
+                  "source", "schemaModels"),
+    "models": ("id", "kind", "tier", "name", "aliases", "document", "notes",
+               "source", "schemaModels"),
+    "scenarios": ("id", "kind", "tier", "schema", "executable", "family",
+                  "name", "summary", "checks", "source"),
+}
 
 
 class CatalogError(Exception):
@@ -137,12 +145,13 @@ def _normalise_entry(raw, path, kind):
     if not isinstance(raw, dict):
         raise CatalogError("%s: entry must be a JSON object" % path)
     for key in raw:
-        if key not in _ENTRY_KEYS:
+        if key not in _ENTRY_KEYS[kind]:
             raise CatalogError("%s: unknown entry key %r" % (path, key))
     entry_id = raw.get("id")
     if not entry_id or not isinstance(entry_id, str):
         raise CatalogError("%s: missing string id" % path)
-    expected = "material" if kind == "materials" else "model"
+    expected = {"materials": "material", "models": "model",
+                "scenarios": "scenario"}[kind]
     declared = raw.get("kind", expected)
     if declared != expected:
         raise CatalogError("%s: kind %r does not match folder %r"
@@ -150,12 +159,33 @@ def _normalise_entry(raw, path, kind):
     name = raw.get("name")
     if not isinstance(name, dict) or not name.get("zh") or not name.get("en"):
         raise CatalogError("%s: name must carry zh and en text" % path)
-    document = raw.get("document", {})
-    if not isinstance(document, dict):
-        raise CatalogError("%s: document must be an object" % path)
     entry = dict(raw)
     entry["kind"] = expected
-    entry["document"] = document
     entry["aliases"] = list(raw.get("aliases") or [])
     entry.setdefault("tier", "L1")
+    if kind == "scenarios":
+        _normalise_scenario(entry, path)
+    else:
+        document = raw.get("document", {})
+        if not isinstance(document, dict):
+            raise CatalogError("%s: document must be an object" % path)
+        entry["document"] = document
     return entry
+
+
+def _normalise_scenario(entry, path):
+    if entry["tier"] not in _SCENARIO_TIERS:
+        raise CatalogError("%s: tier must be one of %s"
+                           % (path, ", ".join(_SCENARIO_TIERS)))
+    summary = entry.get("summary")
+    if not isinstance(summary, dict) or not summary.get("zh") or not summary.get("en"):
+        raise CatalogError("%s: summary must carry zh and en text" % path)
+    checks = entry.get("checks")
+    if not isinstance(checks, dict) or not isinstance(checks.get("zh"), list) \
+            or not isinstance(checks.get("en"), list):
+        raise CatalogError("%s: checks must be {zh: [...], en: [...]}" % path)
+    entry["schema"] = str(entry.get("schema") or "")
+    entry["executable"] = bool(entry.get("executable", False))
+    entry["family"] = str(entry.get("family") or "")
+    if entry["executable"] and not entry["schema"]:
+        raise CatalogError("%s: executable scenario needs a schema id" % path)
