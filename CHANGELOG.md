@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.11.2] - 2026-12-10
+
+### Added
+- 崩溃取证：`simspec_diag.py` 在插件加载时启用 `faulthandler` 并持续写 `<数据根>\trace.log`（ASCII 标记 + 崩溃线程的 Python 栈）；对话框、表单、渲染器各阶段都有进度标记。
+- 菜单新增 `SimSpec 诊断…`：以与正式对话框相同的控件栈逐步构建全部 5 个场景页（不落盘、内核命令为 `pass`）；若正式对话框崩溃，trace.log 会指出停在哪一页/哪个 section。
+
+### Changed
+- `simspec_form_renderer` 的跟踪改走 `simspec_diag`，不再依赖环境变量 `SIMSPEC_TRACE`。
+
 ## [0.11.1] - 2026-12-10
 
 ### Added

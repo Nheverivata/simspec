@@ -145,7 +145,10 @@ class SimSpecForm(AFXForm):
 
     # -- AFX contract -------------------------------------------------------
     def getFirstDialog(self):
+        import simspec_diag as diag
+        diag.trace("form: getFirstDialog")
         self.dialog = SimSpecDialog(self)
+        diag.trace("form: dialog built")
         return self.dialog
 
     def write_spec(self):

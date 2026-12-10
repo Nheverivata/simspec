@@ -14,13 +14,19 @@ if _HERE not in sys.path:
 
 from abaqusGui import getAFXApp  # noqa: E402
 
+import simspec_diag  # noqa: E402
 import simspec_i18n  # noqa: E402
 import simspec_meta  # noqa: E402
 from simspec_gui_form import SimSpecForm  # noqa: E402
+from simspec_gui_diag import SimSpecDiagForm  # noqa: E402
 from simspec_gui_scaffold import SimSpecScaffoldForm  # noqa: E402
 from simspec_gui_settings import SimSpecSettingsForm  # noqa: E402
 from simspec_gui_status import SimSpecStatusForm  # noqa: E402
 import simspec_scaffold  # noqa: E402
+
+# Crash tracing: faulthandler + <data root>/trace.log, enabled before any
+# widget is built so a GUI abort leaves evidence on the real machine.
+simspec_diag.enable()
 
 # CAE modules in which the menu entries stay visible.
 _APPLICABLE_MODULES = [
@@ -76,6 +82,11 @@ def register():
         toolset, SimSpecStatusForm(toolset),
         simspec_i18n.gui_tr("查看作业状态…"),
         "Read status and progress of the latest build job.")
+    _register_button(
+        toolset, SimSpecDiagForm(toolset),
+        simspec_i18n.gui_tr("SimSpec 诊断…"),
+        "Build the dialog widget stack step by step; writes trace.log into the "
+        "SimSpec data folder. Use it when the main dialog aborts CAE.")
     _register_scaffolds(toolset)
     return toolset
 

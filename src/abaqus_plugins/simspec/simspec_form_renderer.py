@@ -18,12 +18,9 @@ _NCOLS = 14
 
 
 def _trace(message):
-    path = os.environ.get("SIMSPEC_TRACE")
-    if not path:
-        return
     try:
-        with open(path, "a") as handle:
-            handle.write(message + "\n")
+        import simspec_diag
+        simspec_diag.trace(message)
     except Exception:
         pass
 

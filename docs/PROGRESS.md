@@ -218,3 +218,9 @@ Windows CAE GUI 上走通；v0.8.0 已推送 GitHub（master f0e6021 + tag v0.8.
 （128090 B）；`docs/RELEASE_NOTES.md`、`docs/市场文案.md`、`tools/make_release_payload.py`
 入库。M6 四项全部完成；唯一未闭环是第 2 项的真机点验（待用户重启 CAE 点一次菜单）。
 全套 14 个测试文件通过。
+
+2026-12-10 20:21：v0.11.1 在真机点菜单仍崩溃，控制台只有
+`ABQcaeG.exe ... unhandled exception` + `ipc_CONNECTION_BROKEN`，没有 Python 栈。
+v0.11.2 加入取证：`simspec_diag.py`（插件加载即启用 `faulthandler`，持续写
+`<数据根>\trace.log`）、菜单 `SimSpec 诊断…`（用同一控件栈构建全部 5 个场景页）、
+对话框/渲染器逐阶段标记。已安装 0.11.2，待用户点一次诊断后取 trace.log。

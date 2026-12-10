@@ -15,19 +15,13 @@ from abaqusGui import *
 
 import os
 
+import simspec_diag as diag
 import simspec_form_renderer as renderer_mod
 import simspec_i18n as i18n
 
 
 def _trace(message):
-    path = os.environ.get("SIMSPEC_TRACE")
-    if not path:
-        return
-    try:
-        with open(path, "a") as handle:
-            handle.write(message + "\n")
-    except Exception:
-        pass
+    diag.trace(message)
 
 
 class SimSpecDialog(AFXDataDialog):
@@ -87,10 +81,12 @@ class SimSpecDialog(AFXDataDialog):
         renderer = renderer_mod.FormRenderer(form, lang).bind_schema(schema_id, spec)
         for index, section in enumerate(schema.sections):
             column = left if index % 2 == 0 else right
+            _trace("section %s.%s" % (schema_id, section.id))
             title = i18n.gui_safe(section.title_for(lang), section.id)
             group = FXGroupBox(column, title,
                                LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_GROOVE)
             renderer.build_section(section, AFXVerticalAligner(group), spec)
+            _trace("section done %s.%s" % (schema_id, section.id))
         self.renderers[schema_id] = renderer
         self.pages[schema_id] = page
         return page
@@ -114,6 +110,7 @@ class SimSpecDialog(AFXDataDialog):
         """
         form = self.simspec_form
         try:
+            _trace("processUpdates start")
             index = int(self.switcher.getCurrent())
             if 0 <= index < len(form.scenario_ids):
                 form.active_index = index
@@ -122,8 +119,10 @@ class SimSpecDialog(AFXDataDialog):
             form.build_on_ok = bool(self.build_check.getCheck())
             form.submit_on_ok = bool(self.submit_check.getCheck())
             form.write_spec()
+            _trace("processUpdates done")
         except Exception as exc:
             form.last_error = str(exc)
+            diag.trace_exc("processUpdates: ")
             message = "SimSpec: processUpdates failed: %s" % exc
             print(message)
             try:
