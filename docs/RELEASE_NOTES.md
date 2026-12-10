@@ -1,46 +1,28 @@
-# SimSpec v0.11.1
+# v0.11.4 — 测试不再污染崩溃取证
 
-`SimSpec` 是 Abaqus/CAE 的仿真规格插件：把一次分析的输入写成可审查、可复现的 JSON 规格，
-再由同一份规格生成提示词、建模计划、`inp` 和报告。本版修复了场景对话框在 CAE 中打开即崩溃的问题。
+这是一次诊断版收尾：修掉了一个会让现场取证失真的问题，并补齐 0.11.2 起的崩溃追踪。
 
-## 修复（Fixed）
+## 修复
 
-- **场景对话框打开即崩溃**：控制台循环打印
-  `Expected 'processUpdates' to return None` / `Exception in dispatched Python method 2`，
-  随后 `ABQcaeK ... received the ABORT signal`。原因是 `SimSpecDialog.processUpdates`
-  返回了 `True`——AFX 要求该回调返回 `None`；异常还会抛回 C++ 事件派发。
-  现在回调不返回值，异常写入消息区并记录在 `form.last_error`，`getCommandString`
-  在出错时返回 `pass`，不会用坏规格继续执行。
-- **场景切换不再依赖关键字派发**：对话框从“未绑定关键字的 `AFXComboBox` + `FXSwitcher`”
-  改为原生 `FXTabBook` / `FXTabItem` 分页，点标签即可换场景；点 OK 时以当前页写 `spec.json`。
+- **测试不再写入真实 `trace.log`**：`test_registration_stub` 导入插件会触发崩溃追踪的初始化，桩对话框的构建过程此前被记进 `<数据根>\trace.log`，看起来和真机 CAE 会话一模一样。现在测试在导入前把 `SIMSPEC_HOME` 指到临时目录，真实数据根只在 CAE 真正启动时写入。
 
-## 安装（Install，Abaqus 2024 / Windows）
+## 诊断能力（0.11.2 → 0.11.3 累积）
 
-```powershell
-git clone https://github.com/Nheverivata/simspec.git
-cd simspec
-powershell -ExecutionPolicy Bypass -File tools\install.ps1
-```
+- 插件导入分阶段、取 toolset、逐个菜单注册前后均有标记；
+- 每个表单覆写 `activate()`，记录“点击是否到达 Python”；
+- 对话框逐 section、逐控件记录构建进度；
+- 新增最小对话框 `SimSpec diag - minimal dialog...`（仅两条说明 + OK），用于把问题二分到 `AFXDataDialog` 基础路径或页签/渲染器路径；
+- 崩溃时 `faulthandler` 会把完整 Python 栈写进 `trace.log`。
 
-或直接解压 `simspec-0.11.1.zip`，把 `abaqus_plugins\simspec` 复制到
-`%USERPROFILE%\abaqus_plugins\`，重启 CAE，在 `Plug-ins` 菜单下使用。
+## 安装
 
-数据默认在 `E:\Abaqus\simspec`（可用 `SIMSPEC_HOME` 或 `home.txt` 指针迁移）；
-无界面自检：`abaqus python tests\test_spec_engine.py`。
+1. 解压 `simspec-0.11.4.zip`；
+2. `powershell -ExecutionPolicy Bypass -File .\tools\install.ps1`（默认装到 `%USERPROFILE%\abaqus_plugins\simspec`）；
+3. 重启 Abaqus/CAE，看 `Plug-ins → SimSpec`。
 
-## 已知问题（Known issues）
+数据目录默认在 `%USERPROFILE%\.simspec`，可用 `-DataRoot` 迁移到其他盘（本机已迁到 `E:\Abaqus\simspec`，`C:` 下只留一个指针文件）。
 
-- 中文 GUI 文案要求 Windows 区域设置能编码中文；否则插件自动回退为英文界面文本
-  （内容语言仍由设置决定）。
-- 表格编辑后行数变化需要重新打开对话框；当前版本不自动重建表格控件。
-- 下拉切换已改为分页标签，若旧版有菜单项残留，重启 CAE 即可刷新。
+## 已知问题
 
-## English
-
-SimSpec turns one Abaqus analysis input into a reviewable JSON spec, then renders the
-prompt, the modelling plan, the input deck and a report from that same spec.
-v0.11.1 fixes the scenario dialog crash (AFX `processUpdates` must return `None`) and
-replaces the keyword-driven dropdown with native `FXTabBook` pages.
-
-Full docs: [README.en.md](https://github.com/Nheverivata/simspec/blob/master/README.en.md)
-| 中文说明: [README.md](https://github.com/Nheverivata/simspec/blob/master/README.md)
+- 主对话框在部分机器上仍会让 GUI 进程退出（无 Python 栈）。请先点 `SimSpec diag - minimal dialog...`，再把 `trace.log` 发回；这一步能把范围缩到基础对话框路径或页签/控件栈路径。
+- 单入口对话框的场景切换与表格编辑是 0.10.0 起的新路径，尚未在真机完成一次完整点验；v0.6.5 验证过的形态是“每个场景一个菜单入口”。
