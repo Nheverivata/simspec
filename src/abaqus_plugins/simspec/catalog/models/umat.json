@@ -1,0 +1,55 @@
+{
+  "id": "umat",
+  "kind": "model",
+  "tier": "L3",
+  "name": {"zh": "用户材料子程序 UMAT", "en": "User material subroutine (UMAT)"},
+  "aliases": ["UMAT", "user_material", "用户材料"],
+  "schemaModels": [],
+  "summary": {
+    "zh": "UMAT 需自写 Fortran 并链接 Abaqus，插件生成子程序骨架（UMAT/UMATHT 签名）、PROPS 约定表与验证清单，不自动求解。",
+    "en": "UMAT requires custom Fortran linked into Abaqus; SimSpec generates the subroutine skeleton (UMAT/UMATHT signature), the PROPS convention table and a verification checklist - it never solves automatically."
+  },
+  "parameters": [
+    {"id": "nprops", "label": {"zh": "PROPS 个数 NPROPS", "en": "Number of PROPS"}, "unit": "-", "required": true},
+    {"id": "nstatv", "label": {"zh": "状态变量个数 NSTATV", "en": "Number of state variables"}, "unit": "-", "required": true},
+    {"id": "props1", "label": {"zh": "PROPS(1) 物理含义", "en": "Meaning of PROPS(1)"}, "unit": "-", "required": true},
+    {"id": "props2", "label": {"zh": "PROPS(2) 物理含义", "en": "Meaning of PROPS(2)"}, "unit": "-", "required": false}
+  ],
+  "checklist": {
+    "zh": [
+      "UMAT 必须更新 STRESS、DDSDDE，并按需更新 STATEV（本构积分与切线刚度一致）",
+      "DDSDDE 是应力增量对应变增量的雅可比（不是弹性矩阵），错则收敛极慢",
+      "子程序需 `INCLUDE 'ABA_PARAM.INC'`，用 `ABQ_` 前缀的宏访问 PROPS/COORDS",
+      "编译：`abaqus make library=...` 或 `abaqus bpre` 前置，确认 .obj 与版本 ABI 一致",
+      "先用单单元（C3D8）做 1% 单轴验证，再上真实构件",
+      "显式分析用 VUMAT，两者签名不同，不能混用"
+    ],
+    "en": [
+      "UMAT must update STRESS and DDSDDE and STATEV as needed (consistent integration and tangent)",
+      "DDSDDE is the stress-increment/ strain-increment Jacobian (not the elastic matrix); a wrong tangent ruins convergence",
+      "Include 'ABA_PARAM.INC' and use the ABQ_ macros to touch PROPS/COORDS",
+      "Compile with 'abaqus make library=...' (and bpre as needed); check ABI against the target release",
+      "Verify on a single C3D8 element at 1% strain before running real parts",
+      "Explicit analyses need VUMAT - a different signature; never mix"
+    ]
+  },
+  "confirmation": {
+    "zh": [
+      "PROPS 表（每个分量含义/单位）已冻结并写入文档",
+      "单单元验证通过（应力-应变与理论解对比）",
+      "收敛性与时间步敏感性已验证",
+      "仿真负责人确认编译产物与版本，签字放行"
+    ],
+    "en": [
+      "PROPS table (meaning/units per entry) frozen and documented",
+      "Single-element verification passed (stress-strain vs theory)",
+      "Convergence and time-step sensitivity verified",
+      "Responsible engineer confirms build artefacts and release, then signs off"
+    ]
+  },
+  "notes": {
+    "zh": "生成 `umat_stub.for`（Abaqus/Standard UMAT 固定格式骨架，含注释与 PROPS 读取示例）。",
+    "en": "Generates `umat_stub.for` - a fixed-format Abaqus/Standard UMAT skeleton with comments and a PROPS example."
+  },
+  "source": "Abaqus User Subroutines Reference Guide, UMAT"
+}

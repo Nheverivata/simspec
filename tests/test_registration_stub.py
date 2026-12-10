@@ -45,11 +45,12 @@ def check(name, condition, detail=""):
 
 def main():
     calls = abaqusGui.CALLS
-    check("scenario button plus settings and status", len(calls) == 3, len(calls))
-    if len(calls) != 3:
+    check("scenario, settings, status and five scaffolds", len(calls) == 8, len(calls))
+    if len(calls) != 8:
         return 1
 
-    scenario_kw, settings_kw, status_kw = calls
+    scenario_kw, settings_kw, status_kw = calls[:3]
+    scaffold_kws = calls[3:]
 
     form = scenario_kw.get("object")
     check("scenario button is the single entry",
@@ -171,6 +172,36 @@ def main():
         check("status dialog names the job folder",
               filled_dialog.status_text.count("Job folder") == 1,
               filled_dialog.status_text)
+
+        scaffold_ids = [kw["object"].model_id for kw in scaffold_kws]
+        check("scaffold entries cover every L2/L3 model",
+              set(scaffold_ids) == {"ogden", "yeoh", "hashin", "cdp", "umat"},
+              scaffold_ids)
+        for kw in scaffold_kws:
+            scaffold_form = kw["object"]
+            text = kw.get("buttonText") or ""
+            check("scaffold menu text is ASCII",
+                  bool(text) and all(ord(char) < 128 for char in text), text)
+            scaffold_dialog = scaffold_form.getFirstDialog()
+            check("scaffold dialog title stays ASCII",
+                  scaffold_dialog.title == "SimSpec - Material scaffold",
+                  scaffold_dialog.title)
+            command = scaffold_form.getCommandString()
+            check("scaffold command imports the kernel command",
+                  "simspec_kernel_cmd" in command, command)
+            check("scaffold command carries the model id",
+                  repr(scaffold_form.model_id) in command, command)
+
+        import simspec_kernel_cmd  # noqa: E402  (pure Python, no CAE needed)
+
+        written = simspec_kernel_cmd.scaffold(
+            "ogden", outdir=os.path.join(temp, "scaffold"))
+        check("kernel scaffold writes the markdown",
+              os.path.isfile(written["markdown"]), written)
+        umat_written = simspec_kernel_cmd.scaffold(
+            "umat", outdir=os.path.join(temp, "scaffold"))
+        check("kernel scaffold writes the Fortran stub",
+              os.path.isfile(umat_written["for"]), umat_written)
     finally:
         simspec_config.set_app_dir(old)
         shutil.rmtree(temp, ignore_errors=True)

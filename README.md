@@ -24,6 +24,16 @@ letting the language model invent parameters.
 | L2 | 可生成，但需人工确认关键项 | VCCT、内聚力分层、渐进损伤、Mullins/滞后、生热耦合、增材路径、声-结构 |
 | L3 | 只生成规格 + 检查清单 + 占位输入 | UMAT/VUMAT/UMATHT/VUMATHT/UEL/USDFLD（需 Fortran 子程序，Abaqus 分析运行需要编译器） |
 
+## 材料模型脚手架（L2/L3）
+
+高阶超弹性、损伤（Hashin/CDP）与 UMAT 对参数标定和验证流程要求高，插件**不自动建模**，而是在 `Plug-ins → SimSpec - Scaffold: <模型>` 下为每个模型提供一条脚手架入口（当前：Ogden、Yeoh、Hashin、CDP、UMAT）：
+
+- 对话框显示能力级别、参数个数（其中必填数）与人工确认步骤数；
+- 点 OK 在 `out\scaffold\` 写出 `material_<id>.md`：参数契约表（含义/单位/必填）、建模前检查清单、人工确认与签字流程、参考依据；
+- UMAT 额外生成 `umat_stub.for`：Abaqus/Standard 固定格式骨架（`SUBROUTINE UMAT` 签名、`ABA_PARAM.INC`、PROPS 约定注释）。
+
+清单未全部签认前不要进入建模；L2 系数必须由试验拟合，插件只把契约、检查点与签字流程摆到台面上。
+
 ## 三分钟上手
 
 1. 安装插件（见下），启动 `abq2024.bat`。

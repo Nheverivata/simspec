@@ -75,6 +75,26 @@ def run(spec_path, build=False, submit=False):
     return paths
 
 
+def scaffold(model_id, outdir=None, lang=None):
+    """Write the L2/L3 material scaffold (and UMAT skeleton) to disk.
+
+    Separate from :func:`run` on purpose: a scaffold never builds or solves a
+    model, it only prepares the reviewer-facing sheet.
+    """
+    import simspec_config
+    import simspec_scaffold
+
+    language = lang or i18n.get_language()
+    if outdir is None:
+        outdir = os.path.join(simspec_config.output_dir(),
+                              simspec_scaffold.SCAFFOLD_SUBDIR)
+    paths = simspec_scaffold.write_scaffold(model_id, outdir, lang=language)
+    _say("SimSpec: scaffold -> %s" % paths["markdown"])
+    if "for" in paths:
+        _say("SimSpec: umat stub -> %s" % paths["for"])
+    return paths
+
+
 def _build(spec, schema, outdir, paths, submit):
     """Model + input deck (+ optional submission) inside the CAE kernel."""
     import simspec_executor

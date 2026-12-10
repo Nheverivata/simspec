@@ -42,11 +42,14 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 
 _SCENARIO_TIERS = ("L1", "L2", "L3")
 
+_MODEL_TIERS = ("L1", "L2", "L3")
+
 _ENTRY_KEYS = {
     "materials": ("id", "kind", "tier", "name", "aliases", "document", "notes",
                   "source", "schemaModels"),
     "models": ("id", "kind", "tier", "name", "aliases", "document", "notes",
-               "source", "schemaModels"),
+               "source", "schemaModels", "summary", "parameters", "checklist",
+               "confirmation"),
     "scenarios": ("id", "kind", "tier", "schema", "executable", "family",
                   "name", "summary", "checks", "source"),
 }
@@ -165,12 +168,62 @@ def _normalise_entry(raw, path, kind):
     entry.setdefault("tier", "L1")
     if kind == "scenarios":
         _normalise_scenario(entry, path)
+    elif kind == "models":
+        document = raw.get("document", {})
+        if not isinstance(document, dict):
+            raise CatalogError("%s: document must be an object" % path)
+        entry["document"] = document
+        _normalise_model(entry, path)
     else:
         document = raw.get("document", {})
         if not isinstance(document, dict):
             raise CatalogError("%s: document must be an object" % path)
         entry["document"] = document
     return entry
+
+
+def _normalise_model(entry, path):
+    if entry["tier"] not in _MODEL_TIERS:
+        raise CatalogError("%s: model tier must be one of %s"
+                           % (path, ", ".join(_MODEL_TIERS)))
+    if entry["tier"] == "L1":
+        entry["parameters"] = list(entry.get("parameters") or [])
+        return
+    _require_bilingual(entry, "summary", path)
+    _require_bilingual_list(entry, "checklist", path)
+    _require_bilingual_list(entry, "confirmation", path)
+    parameters = entry.get("parameters")
+    if not isinstance(parameters, list) or not parameters:
+        raise CatalogError("%s: %s model needs a non-empty parameters list"
+                           % (path, entry["tier"]))
+    for index, parameter in enumerate(parameters):
+        where = "%s: parameters[%d]" % (path, index)
+        if not isinstance(parameter, dict):
+            raise CatalogError("%s must be an object" % where)
+        if not isinstance(parameter.get("id"), str) or not parameter["id"]:
+            raise CatalogError("%s: missing string id" % where)
+        if not isinstance(parameter.get("unit"), str):
+            raise CatalogError("%s: missing string unit" % where)
+        _require_bilingual(parameter, "label", where)
+        required = parameter.get("required", True)
+        if not isinstance(required, bool):
+            raise CatalogError("%s: required must be a boolean" % where)
+        parameter["required"] = required
+    entry["parameters"] = parameters
+
+
+def _require_bilingual(entry, key, path):
+    value = entry.get(key)
+    if not isinstance(value, dict) or not value.get("zh") or not value.get("en"):
+        raise CatalogError("%s: %s must carry zh and en text" % (path, key))
+
+
+def _require_bilingual_list(entry, key, path):
+    value = entry.get(key)
+    if not isinstance(value, dict) or not isinstance(value.get("zh"), list) \
+            or not isinstance(value.get("en"), list) \
+            or not value["zh"] or not value["en"]:
+        raise CatalogError("%s: %s must be {zh: [...], en: [...]}" % (path, key))
 
 
 def _normalise_scenario(entry, path):

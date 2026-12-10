@@ -73,6 +73,26 @@ bending (incl. strip and block geometry variants) with `linear_elastic`,
 `isotropic_plastic` and `hyperelastic_mooney`. Everything else is catalogued and
 **refuses to build** instead of silently degrading.
 
+## Material scaffolds (L2/L3)
+
+Higher-order hyperelasticity, damage (Hashin/CDP) and UMAT demand calibrated
+parameters and a formal review, so the plug-in **never builds them**. Instead each
+model gets its own entry under `Plug-ins -> SimSpec - Scaffold: <model>`
+(currently Ogden, Yeoh, Hashin, CDP, UMAT):
+
+- the dialog shows the tier, how many parameters are required and how many
+  manual sign-off steps the model carries;
+- OK writes `out\scaffold\material_<id>.md`: the parameter contract (meaning,
+  unit, required), the pre-run checklist, the manual confirmation and sign-off
+  flow, and the reference;
+- UMAT additionally writes `umat_stub.for`, a fixed-format Abaqus/Standard
+  skeleton with the `SUBROUTINE UMAT` signature, `ABA_PARAM.INC` and a PROPS
+  contract comment.
+
+Do not build until every checklist item is signed off; L2 coefficients must come
+from test fitting - the plug-in only puts the contract and the checkpoints on the
+table.
+
 ## Known approximations (always reported)
 
 | Code | Meaning |

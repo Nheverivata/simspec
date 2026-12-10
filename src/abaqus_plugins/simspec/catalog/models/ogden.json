@@ -1,13 +1,54 @@
 {
   "id": "ogden",
   "kind": "model",
-  "tier": "L1",
+  "tier": "L2",
   "name": {"zh": "Ogden 超弹性", "en": "Ogden hyperelasticity"},
-  "aliases": ["Ogden", "hyperelastic_ogden"],
+  "aliases": ["Ogden", "hyperelastic_ogden", "奥格登"],
   "schemaModels": ["hyperelastic_ogden"],
+  "summary": {
+    "zh": "多阶 Ogden 模型对橡胶类材料的大应变拟合能力强，但系数必须由单轴/平面/双轴试验联合拟合，不能凭经验填写。",
+    "en": "Multi-term Ogden fits rubber-like materials at large strain well, but the coefficients must be calibrated from uniaxial/planar/biaxial tests - never guessed."
+  },
+  "parameters": [
+    {"id": "mu1", "label": {"zh": "μ1", "en": "mu1"}, "unit": "MPa", "required": true},
+    {"id": "alpha1", "label": {"zh": "α1", "en": "alpha1"}, "unit": "-", "required": true},
+    {"id": "mu2", "label": {"zh": "μ2", "en": "mu2"}, "unit": "MPa", "required": false},
+    {"id": "alpha2", "label": {"zh": "α2", "en": "alpha2"}, "unit": "-", "required": false},
+    {"id": "mu3", "label": {"zh": "μ3", "en": "mu3"}, "unit": "MPa", "required": false},
+    {"id": "alpha3", "label": {"zh": "α3", "en": "alpha3"}, "unit": "-", "required": false},
+    {"id": "d1", "label": {"zh": "D1（可压缩性）", "en": "D1 (compressibility)"}, "unit": "1/MPa", "required": true}
+  ],
+  "checklist": {
+    "zh": [
+      "确认应变范围：一阶 Ogden 通常只适合 ≤100% 名义应变，超出需 ≥2 阶",
+      "检查 initial shear modulus μ0 = Σμi（Abaqus 约定），与试验小应变模量对得上",
+      "D1 取 0 表示完全不可压缩，需配合杂交单元（C3D8H/C3D8RH/C3D10H）",
+      "拟合数据必须覆盖实际加载模式（拉伸/压缩/剪切至少两种）"
+    ],
+    "en": [
+      "Confirm the strain range: first-order Ogden is usually valid up to ~100% nominal strain; use >=2 terms beyond that",
+      "Check the initial shear modulus mu0 = sum(mu_i) (Abaqus convention) against the small-strain test modulus",
+      "D1 = 0 means fully incompressible and needs hybrid elements (C3D8H/C3D8RH/C3D10H)",
+      "Calibration data must cover the actual loading mode (at least two of tension/compression/shear)"
+    ]
+  },
+  "confirmation": {
+    "zh": [
+      "试验数据来源与拟合工具（MCalibration / Abaqus 材料评估）已记录",
+      "拟合曲线与试验曲线叠图看过，误差带可接受",
+      "已确认 D1 与单元类型选择（不可压缩 → 杂交单元）",
+      "仿真负责人签字确认系数版本"
+    ],
+    "en": [
+      "Test-data source and fitting tool (MCalibration / Abaqus material evaluation) recorded",
+      "Fitted vs. experimental curves overlaid and the error band accepted",
+      "D1 and element type choice confirmed (incompressible -> hybrid elements)",
+      "Responsible engineer signs off on the coefficient revision"
+    ]
+  },
   "notes": {
-    "zh": "一阶 Ogden（μ、α）适合中等应变；更大应变需二阶以上，参数需多点试验拟合。",
-    "en": "First-order Ogden (mu, alpha) fits moderate strain; higher orders need multi-test calibration."
+    "zh": "一阶 Ogden 适合中等应变；更大应变需二阶以上，参数需多点试验拟合。",
+    "en": "First-order Ogden fits moderate strain; higher orders need multi-test calibration."
   },
   "source": "Abaqus Analysis User's Guide, Hyperelasticity"
 }

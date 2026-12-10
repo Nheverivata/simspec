@@ -1,0 +1,58 @@
+{
+  "id": "cdp",
+  "kind": "model",
+  "tier": "L3",
+  "name": {"zh": "混凝土损伤塑性（CDP）", "en": "Concrete damaged plasticity (CDP)"},
+  "aliases": ["CDP", "concrete_damaged_plasticity", "混凝土损伤塑性"],
+  "schemaModels": [],
+  "summary": {
+    "zh": "CDP 用受拉/受压双损伤变量描述混凝土非线性，参数多且对网格与约束敏感；本插件输出规格与检查清单，建模需人工完成。",
+    "en": "CDP describes concrete nonlinearity with tensile/compressive damage variables; it is parameter-heavy and sensitive to mesh and confinement. SimSpec outputs the spec and checklist; the model is built manually."
+  },
+  "parameters": [
+    {"id": "E", "label": {"zh": "弹性模量 E", "en": "E"}, "unit": "MPa", "required": true},
+    {"id": "nu", "label": {"zh": "泊松比 ν", "en": "nu"}, "unit": "-", "required": true},
+    {"id": "dilationAngle", "label": {"zh": "膨胀角 ψ", "en": "Dilation angle"}, "unit": "deg", "required": true},
+    {"id": "eccentricity", "label": {"zh": "偏心率", "en": "Eccentricity"}, "unit": "-", "required": true},
+    {"id": "fb0_fc0", "label": {"zh": "fb0/fc0", "en": "fb0/fc0"}, "unit": "-", "required": true},
+    {"id": "K", "label": {"zh": "K（拉压子午面比）", "en": "K"}, "unit": "-", "required": true},
+    {"id": "viscosity", "label": {"zh": "粘性系数", "en": "Viscosity"}, "unit": "-", "required": true},
+    {"id": "ft", "label": {"zh": "抗拉强度 ft", "en": "Tensile strength ft"}, "unit": "MPa", "required": true},
+    {"id": "fc", "label": {"zh": "抗压强度 fc", "en": "Compressive strength fc"}, "unit": "MPa", "required": true}
+  ],
+  "checklist": {
+    "zh": [
+      "受拉/受压损伤曲线（dc-ε 非弹性应变）必须单调且从 0 开始",
+      "膨胀角与围压水平匹配；约束构件取 30°~40°，否则结果显著偏刚/偏软",
+      "粘性系数从小值（1e-5~1e-4）起调，过大掩盖损伤",
+      "网格尺寸与特征长度一致，损伤局部化区域需加密",
+      "CDP 不能用于小应变弹性问题或低围压剪切主导问题"
+    ],
+    "en": [
+      "Tensile/compressive damage curves (dc vs inelastic strain) must be monotonic and start at 0",
+      "Dilation angle must match confinement; 30-40 deg for confined members, otherwise results are biased",
+      "Start viscosity small (1e-5 to 1e-4); too large masks damage",
+      "Mesh size must match the characteristic length; refine damage-localization zones",
+      "CDP is not suitable for small-strain elastic or low-confinement shear-dominated problems"
+    ]
+  },
+  "confirmation": {
+    "zh": [
+      "混凝土等级与强度取值来源（试块/规范）已记录",
+      "损伤曲线与试验曲线做过对比",
+      "膨胀角、粘性系数经过敏感性跑批",
+      "仿真负责人确认 L3 人工建模路径"
+    ],
+    "en": [
+      "Concrete grade and strength source (coupon/code) recorded",
+      "Damage curves compared against test curves",
+      "Dilation angle and viscosity checked with a sensitivity sweep",
+      "Responsible engineer approves the manual L3 modelling route"
+    ]
+  },
+  "notes": {
+    "zh": "CDP 为 L3：只出规格、参数表、检查清单与人工确认步骤。",
+    "en": "CDP is L3: spec, parameter table, checklist and sign-off steps only."
+  },
+  "source": "Abaqus Analysis User's Guide, Concrete damaged plasticity"
+}

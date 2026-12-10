@@ -17,8 +17,10 @@ from abaqusGui import getAFXApp  # noqa: E402
 import simspec_i18n  # noqa: E402
 import simspec_meta  # noqa: E402
 from simspec_gui_form import SimSpecForm  # noqa: E402
+from simspec_gui_scaffold import SimSpecScaffoldForm  # noqa: E402
 from simspec_gui_settings import SimSpecSettingsForm  # noqa: E402
 from simspec_gui_status import SimSpecStatusForm  # noqa: E402
+import simspec_scaffold  # noqa: E402
 
 # CAE modules in which the menu entries stay visible.
 _APPLICABLE_MODULES = [
@@ -74,7 +76,29 @@ def register():
         toolset, SimSpecStatusForm(toolset),
         simspec_i18n.gui_tr("查看作业状态…"),
         "Read status and progress of the latest build job.")
+    _register_scaffolds(toolset)
     return toolset
+
+
+def _register_scaffolds(toolset):
+    """One entry per L2/L3 material model (scaffold sheet, never a build)."""
+    try:
+        models = simspec_scaffold.list_models()
+    except Exception:  # a broken catalog must not prevent CAE from starting
+        return
+    for entry in models:
+        if entry.get("tier") not in ("L2", "L3"):
+            continue
+        title = entry["name"].get("en") or entry["id"]
+        try:
+            title.encode("ascii")
+        except UnicodeEncodeError:
+            title = entry["id"]
+        _register_button(
+            toolset, SimSpecScaffoldForm(toolset, entry["id"]),
+            "SimSpec - Scaffold: %s" % title,
+            "Generate the %s material scaffold (tier %s): parameter contract, "
+            "checklist and manual sign-off steps." % (title, entry["tier"]))
 
 
 register()

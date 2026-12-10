@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.11.0] - 2026-12-10
+
+### Added
+- 材料脚手架（L2/L3）：`simspec_scaffold.py` 生成中英双语 Markdown（参数契约表、建模前检查清单、人工确认与签字流程、参考依据），`write_scaffold()` 落盘；UMAT 另生成 `umat_stub.for`（Abaqus/Standard 固定格式骨架、`SUBROUTINE UMAT` 签名、`ABA_PARAM.INC`、PROPS 约定注释）。
+- 材料目录扩充：`ogden`（L2）、`yeoh`（L2）、`hashin`（L3）、`cdp`（L3）、`umat`（L3），每条带双语摘要、参数表（含义/单位/必填）、检查清单、人工确认步骤。
+- 菜单：每个 L2/L3 模型一条 `SimSpec - Scaffold: <模型>`；对话框显示能力级别、参数/必填数、确认步骤数，OK 把脚手架写进 `out\scaffold\`；内核命令 `simspec_kernel_cmd.scaffold(model_id, outdir=None, lang=None)`。
+
+### Changed
+- `simspec_catalog` 校验增强：models 的 L2/L3 条目必须携带 summary / checklist / confirmation / parameters，缺一项即拒绝加载。
+- 使用手册 3.1 更新为「单对话框下拉切换」；新增 3.2 材料脚手架；README 中英文各加一节。
+- `tests/test_scaffold.py`（38 项）；`test_registration_stub.py` 扩到 8 个按钮（含 5 个脚手架）并验证命令字符串与落盘。
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

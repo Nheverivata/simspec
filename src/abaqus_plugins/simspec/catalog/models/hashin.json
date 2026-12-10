@@ -1,0 +1,60 @@
+{
+  "id": "hashin",
+  "kind": "model",
+  "tier": "L3",
+  "name": {"zh": "Hashin 复合材料损伤", "en": "Hashin composite damage"},
+  "aliases": ["Hashin", "hashin_damage", "哈辛"],
+  "schemaModels": [],
+  "summary": {
+    "zh": "Hashin 起裂准则区分纤维/基体拉伸压缩四种失效模式，必须配合损伤演化与单元删除；本插件只生成规格与检查清单，建模需人工完成。",
+    "en": "Hashin initiation separates four fibre/matrix tension-compression modes and needs damage evolution plus element deletion; SimSpec only produces the spec and checklist - the model is built manually."
+  },
+  "parameters": [
+    {"id": "E1", "label": {"zh": "E1（纤维向模量）", "en": "E1 (fibre modulus)"}, "unit": "MPa", "required": true},
+    {"id": "E2", "label": {"zh": "E2（横向模量）", "en": "E2 (transverse modulus)"}, "unit": "MPa", "required": true},
+    {"id": "nu12", "label": {"zh": "ν12", "en": "nu12"}, "unit": "-", "required": true},
+    {"id": "G12", "label": {"zh": "G12", "en": "G12"}, "unit": "MPa", "required": true},
+    {"id": "XT", "label": {"zh": "XT（纵向拉伸强度）", "en": "XT"}, "unit": "MPa", "required": true},
+    {"id": "XC", "label": {"zh": "XC（纵向压缩强度）", "en": "XC"}, "unit": "MPa", "required": true},
+    {"id": "YT", "label": {"zh": "YT（横向拉伸强度）", "en": "YT"}, "unit": "MPa", "required": true},
+    {"id": "YC", "label": {"zh": "YC（横向压缩强度）", "en": "YC"}, "unit": "MPa", "required": true},
+    {"id": "SL", "label": {"zh": "SL（面内剪切强度）", "en": "SL"}, "unit": "MPa", "required": true},
+    {"id": "Gft", "label": {"zh": "Gft（纤维拉伸断裂能）", "en": "Gft"}, "unit": "mJ/mm^2", "required": false},
+    {"id": "Gfc", "label": {"zh": "Gfc（纤维压缩断裂能）", "en": "Gfc"}, "unit": "mJ/mm^2", "required": false}
+  ],
+  "checklist": {
+    "zh": [
+      "铺层方向与材料坐标系一致（Abaqus 需定义局部材料方向）",
+      "Hashin 只用于壳/连续壳或实体复合材料单元，不能用于各向同性材料",
+      "损伤演化必须给断裂能或等效位移，否则网格相关、结果不可信",
+      "单元删除阈值（最大退化）需与试验破坏形貌对照",
+      "检查是否同时启用粘性正则化（viscosity）以稳定隐式求解"
+    ],
+    "en": [
+      "Laminate orientations must match the material coordinate system (local material directions required)",
+      "Hashin applies to shell/continuum-shell or solid composite elements, never isotropic materials",
+      "Damage evolution needs fracture energy or equivalent displacement, otherwise results are mesh-dependent",
+      "Element-deletion threshold (max degradation) must be checked against test failure modes",
+      "Confirm viscous regularization is enabled for stable implicit runs"
+    ]
+  },
+  "confirmation": {
+    "zh": [
+      "铺层表（角度/厚度）与图纸一致并经复核",
+      "四项强度与断裂能来源（试验/供应商数据）已记录",
+      "损伤演化参数与单元尺寸匹配（特征长度已检查）",
+      "仿真负责人确认允许用 L3 人工建模路径"
+    ],
+    "en": [
+      "Ply table (angle/thickness) matches the drawing and has been reviewed",
+      "The four strengths and fracture energies are traced to test/supplier data",
+      "Damage-evolution parameters match element size (characteristic length checked)",
+      "Responsible engineer approves the manual L3 modelling route"
+    ]
+  },
+  "notes": {
+    "zh": "Hashin 为 L3：插件输出规格、参数表、检查清单与人工确认步骤，不自动建模。",
+    "en": "Hashin is L3: SimSpec outputs the spec, parameter table, checklist and sign-off steps; it does not build the model."
+  },
+  "source": "Abaqus Analysis User's Guide, Damage initiation for fibre-reinforced composites"
+}

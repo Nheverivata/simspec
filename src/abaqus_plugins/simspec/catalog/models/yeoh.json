@@ -1,0 +1,51 @@
+{
+  "id": "yeoh",
+  "kind": "model",
+  "tier": "L2",
+  "name": {"zh": "Yeoh 超弹性", "en": "Yeoh hyperelasticity"},
+  "aliases": ["Yeoh", "hyperelastic_yeoh"],
+  "schemaModels": ["hyperelastic_yeoh"],
+  "summary": {
+    "zh": "Yeoh 是仅依赖 I1 的减缩多项式，单轴拉伸数据即可标定，对碳黑填充橡胶的压缩/剪切行为常优于 Mooney-Rivlin。",
+    "en": "Yeoh is an I1-only reduced polynomial: it calibrates from uniaxial tension alone and often beats Mooney-Rivlin for filled rubber in compression/shear."
+  },
+  "parameters": [
+    {"id": "c10", "label": {"zh": "C10", "en": "C10"}, "unit": "MPa", "required": true},
+    {"id": "c20", "label": {"zh": "C20", "en": "C20"}, "unit": "MPa", "required": false},
+    {"id": "c30", "label": {"zh": "C30", "en": "C30"}, "unit": "MPa", "required": false},
+    {"id": "d1", "label": {"zh": "D1（可压缩性）", "en": "D1 (compressibility)"}, "unit": "1/MPa", "required": true}
+  ],
+  "checklist": {
+    "zh": [
+      "C10 = μ0/2（μ0 为小应变剪切模量），C20/C30 通过单轴曲线拟合",
+      "C30 通常为负值，若拟合出现 C30 很大会导致大应变硬化异常，需回看数据",
+      "D1 = 0 时用杂交单元；有体积测试数据时才用 D1 > 0",
+      "检查单轴曲线在目标应变范围内是否真的单调（翻转点应剔除）"
+    ],
+    "en": [
+      "C10 = mu0 / 2 (mu0 = small-strain shear modulus); fit C20/C30 from the uniaxial curve",
+      "C30 is often negative; a large positive C30 points to bad data or over-fitting",
+      "Use hybrid elements when D1 = 0; only use D1 > 0 when volumetric test data exists",
+      "Check the uniaxial curve is monotonic over the target strain range (drop turnover points)"
+    ]
+  },
+  "confirmation": {
+    "zh": [
+      "拟合所用应变范围与仿真工况一致",
+      "C10 与剪切试验/文献值对得上",
+      "已确认单元类型与不可压缩处理方式",
+      "仿真负责人签字确认系数版本"
+    ],
+    "en": [
+      "Fitting strain range matches the simulated load case",
+      "C10 agrees with shear test or literature values",
+      "Element type and incompressibility treatment confirmed",
+      "Responsible engineer signs off on the coefficient revision"
+    ]
+  },
+  "notes": {
+    "zh": "Yeoh 对单轴数据外推到压缩常比 Mooney-Rivlin 稳，但大应变仍需二阶以上校验。",
+    "en": "Yeoh extrapolates from uniaxial data to compression more stably than Mooney-Rivlin, but large strain still needs higher-order checks."
+  },
+  "source": "Abaqus Analysis User's Guide, Hyperelasticity (Yeoh form)"
+}
