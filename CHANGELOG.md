@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.10.0] - 2026-12-10
+
+### Added
+- 单入口对话框：`Plug-ins → SimSpec - New simulation spec...` 一个入口，顶部场景下拉在 5 个可执行场景间切换，每场景一页、参数仍由 schema 生成；下拉按拉伸 → 压缩 → 弯曲排序。
+- 表格字段可编辑：材料塑性/超弹表改为 `AFXTable` 网格（中英列头，末尾留空行可追加），OK 时把网格内容写回 spec。
+- `SimSpecForm` 多场景状态：`scenarios_entry_at()`、`set_scenario()`、按 schema 分组的 `keywords`；对话框改由 `FXSwitcher` 分页。
+- 测试：`test_registration_stub.py` 重写为「单入口 3 按钮 + 5 页渲染 + 切页写 spec」；测试桩补 `FXSwitcher` / `AFXTable` / `FXMAPFUNC` / `AFXForm.ID_LAST`。
+
+### Changed
+- `simspec_plugin` 不再为每个 schema 注册菜单项（此前 5 个场景 5 个按钮），设置与作业状态入口保留。
+- `FormRenderer.bind_schema()`：渲染器显式绑定 schema/spec，关键字按页隔离；`build_section` 支持预绑定关键字。
+
+### Known issues
+- 场景下拉的切换依赖 `FXMAPFUNC` 消息分派（按官方 `gettingStarted_plugin.py` 模式编写）；本机 CAE 在验证阶段无法新开会话（内核 `ipc_CONNECTION_BROKEN`），**下拉真机点击待用户在可用 CAE 中确认**。若失效，退回「每场景一个菜单按钮」或改用 `FXTabBook` 原生分页。
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

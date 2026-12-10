@@ -163,16 +163,62 @@ def _enum_control(form, parent, field, value, lang, keyword=None):
     return Control(field, widget, get, set_)
 
 
+def _column_label(column, lang):
+    text = (column.get("labelEn") if lang == "en" else column.get("label")) \
+        or column.get("id")
+    return _safe_gui(text, column.get("id"), lang)
+
+
 def _table_control(form, parent, field, value, lang):
-    rows = value if isinstance(value, list) else []
-    tip = (u"%s：%d 行（M1 只读预览，表格编辑在 M2 提供）"
-           if lang != "en" else "%s: %d rows (read-only in M1, editing lands in M2)")
-    widget = AFXNote(parent, tip % (_label(field, lang), len(rows)))
-    for row in rows[:3]:
-        if isinstance(row, list):
-            cells = [("%g" % cell) if isinstance(cell, float) else str(cell) for cell in row]
-            AFXNote(parent, "    " + " / ".join(cells))
-    return Control(field, widget, lambda: list(rows), lambda v: None)
+    """Editable grid: one AFXTable, two spare rows for new pairs.
+
+    Tables are read from the widget itself (they hold no AFX keyword), so
+    trailing empty rows are dropped and every cell must parse as a number.
+    """
+    columns = field.get("columns") or []
+    ncols = max(1, len(columns))
+    rows = [row for row in (value or []) if isinstance(row, list)]
+    nrows = max(4, len(rows) + 2)
+    table = AFXTable(parent, nrows, ncols, 0, 0)
+    table.setTableSize(nrows, ncols)
+    for column_index, column in enumerate(columns):
+        table.setColumnText(column_index, _column_label(column, lang))
+        table.setColumnWidth(column_index, 90)
+    for row_index in range(nrows):
+        row = rows[row_index] if row_index < len(rows) else []
+        for column_index in range(ncols):
+            cell = row[column_index] if column_index < len(row) else ""
+            table.setItemText(row_index, column_index,
+                              "" if cell is None else str(cell))
+
+    def get():
+        out = []
+        for row_index in range(nrows):
+            cells = [table.getItemText(row_index, column_index).strip()
+                     for column_index in range(ncols)]
+            if not any(cells):
+                continue
+            values = []
+            for cell in cells:
+                if not cell:
+                    values.append(0.0)
+                    continue
+                try:
+                    values.append(float(cell))
+                except ValueError:
+                    values.append(cell)
+            out.append(values)
+        return out
+
+    def set_(new_rows):
+        for row_index in range(nrows):
+            row = new_rows[row_index] if new_rows and row_index < len(new_rows) else []
+            for column_index in range(ncols):
+                cell = row[column_index] if column_index < len(row) else ""
+                table.setItemText(row_index, column_index,
+                                  "" if cell is None else str(cell))
+
+    return Control(field, table, get, set_)
 
 
 def create_control(form, parent, field, value, lang="zh", keyword=None):
@@ -200,11 +246,30 @@ class FormRenderer(object):
         self.form = form
         self.lang = lang
         self.controls = {}
+        self.schema_id = None
+        self.spec = None
+
+    def bind_schema(self, schema_id, spec):
+        """Attach one schema + spec pair (a dialog page holds one pair).
+
+        Keyword names are per schema on the form, so the renderer must know
+        which schema it renders; without a binding it falls back to the legacy
+        ``field_keywords`` attribute (used by the stub tests).
+        """
+        self.schema_id = schema_id
+        self.spec = spec
+        return self
+
+    def _keywords(self):
+        registry = getattr(self.form, "keywords", None)
+        if self.schema_id and isinstance(registry, dict) and self.schema_id in registry:
+            return registry[self.schema_id]
+        return getattr(self.form, "field_keywords", {})
 
     def build_section(self, section, parent, spec):
         body = spec.get(section.id) or {}
         controls = []
-        keywords = getattr(self.form, "field_keywords", {})
+        keywords = self._keywords()
         for field in section.fields:
             _trace("build %s.%s" % (section.id, field.get("id")))
             controls.append(create_control(

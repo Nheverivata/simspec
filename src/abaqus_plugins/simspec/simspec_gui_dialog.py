@@ -1,12 +1,14 @@
-"""Main dialog: a schema-driven parameter form.
+"""Main dialog: scenario dropdown + one schema-driven page per scenario.
 
-Nothing in this module knows about specific sections or fields: the layout is
-derived from the schema catalog and ``FormRenderer``, so adding a field to the
-JSON is enough for it to appear here.
+Nothing in this module knows about specific sections or fields: every page is
+derived from a schema by ``FormRenderer``, so adding a field to the JSON is
+enough for it to appear here.  Adding an executable scenario to the catalog is
+enough for a new page and a new dropdown entry.
 
-GUI text is deliberately kept ASCII: Abaqus converts widget strings through the
-Windows ANSI code page and a non-ASCII label aborts CAE.  Content language is
-chosen in Settings and only affects spec / prompt / report.
+GUI text is deliberately kept ASCII when the Windows locale cannot encode
+Chinese: Abaqus converts widget strings through the ANSI code page and a
+non-ASCII label aborts CAE.  Content language is chosen in Settings and only
+affects spec / prompt / report.
 """
 
 from abaqusGui import *
@@ -31,24 +33,33 @@ def _trace(message):
 class SimSpecDialog(AFXDataDialog):
     def __init__(self, form):
         lang = i18n.get_gui_language()
-        schema = form.schema
         # AFXDataDialog does not expose the form as ``self.form``; keep our own
         # reference for processUpdates / getCommandString wiring.
         self.simspec_form = form
-        _trace("dialog init %s" % schema.id)
-        title = "SimSpec - " + i18n.gui_safe(schema.title_for(lang), schema.id)
-        AFXDataDialog.__init__(self, form, title, self.OK | self.CANCEL)
+        self.lang = lang
+        self.renderers = {}
+        self.pages = {}
+        _trace("dialog init")
+        AFXDataDialog.__init__(self, form, "SimSpec - New simulation spec",
+                               self.OK | self.CANCEL)
         _trace("dialog base ok")
-        self.renderer = renderer_mod.FormRenderer(form, lang)
-        field_count = sum(len(section.fields) for section in schema.sections)
-        AFXNote(self, i18n.gui_trf(
-            "参数由 schema 驱动（%s）：共 %d 个参数组、%d 个参数；改 JSON 即可增删字段。",
-            schema.id, len(schema.sections), field_count))
+
+        AFXNote(self, i18n.gui_tr(
+            "场景决定字段集合：每个场景由一份 JSON schema 生成，下拉切换即可换页。"))
         _trace("note 1 ok")
-        description = (schema.description_en if lang == "en"
-                       else schema.description)
-        AFXNote(self, i18n.gui_safe(description, schema.id))
-        _trace("note 2 ok")
+
+        row = FXHorizontalFrame(self, LAYOUT_FILL_X, 0, 0, 0, 0, 0, 0, 0, 0)
+        FXLabel(row, i18n.gui_tr("场景"))
+        self.combo = AFXComboBox(row, 46, 12, "", None, 0)
+        for entry in form.scenario_entries:
+            self.combo.appendItem(_label(entry))
+        self.combo.setCurrentItem(form.active_index)
+        self.combo.setTarget(form)
+        self.combo.setSelector(form.ID_SCENARIO)
+        _trace("combo ok")
+
+        self.scenario_note = AFXNote(self, "")
+        _trace("scenario note ok")
 
         self.build_check = FXCheckButton(self, i18n.gui_tr(
             "生成 CAE 模型并写出 inp（校验通过后才执行，耗时数秒）"))
@@ -56,33 +67,69 @@ class SimSpecDialog(AFXDataDialog):
             "建模后立即提交作业（后台运行，不阻塞界面）"))
         _trace("checks ok")
 
-        content = FXHorizontalFrame(self, LAYOUT_FILL_X | LAYOUT_FILL_Y,
-                                    0, 0, 0, 0, 0, 0, 0, 0)
-        left = FXVerticalFrame(content, LAYOUT_FILL_X | LAYOUT_FILL_Y)
-        right = FXVerticalFrame(content, LAYOUT_FILL_X | LAYOUT_FILL_Y)
-        _trace("frames ok")
-        for index, section in enumerate(schema.sections):
-            column = left if index % 2 == 0 else right
-            _trace("group %s" % section.id)
-            column_title = i18n.gui_safe(section.title_for(lang), section.id)
-            group = FXGroupBox(column, column_title,
-                               LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_GROOVE)
-            aligner = AFXVerticalAligner(group)
-            self.renderer.build_section(section, aligner, form.spec)
-            _trace("group done %s" % section.id)
+        self.switcher = FXSwitcher(self, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        for index, schema_id in enumerate(form.scenario_ids):
+            _trace("page %s" % schema_id)
+            self._build_page(form.scenarios_entry_at(index), schema_id, lang)
+            _trace("page done %s" % schema_id)
+        self.show_scenario(form.active_index)
 
         _trace("trailer notes")
         AFXNote(self, i18n.gui_tr(
             "点 OK：写出 spec.json，并在内核生成 prompt.md、建模步骤与校验报告。"))
-        AFXNote(self, i18n.gui_tr(
-            "输出目录：%USERPROFILE%\\.simspec\\out（可在 SimSpec 设置中修改）。"))
         _trace("dialog done")
 
-    def processUpdates(self):
-        """Called by AFX before the form is accepted: copy widgets into the spec."""
+    # -- pages --------------------------------------------------------------
+    def _build_page(self, entry, schema_id, lang):
         form = self.simspec_form
-        self.renderer.apply_to(form.spec)
+        schema = form.schemas[schema_id]
+        spec = form.specs[schema_id]
+        page = FXVerticalFrame(self.switcher, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        content = FXHorizontalFrame(page, LAYOUT_FILL_X | LAYOUT_FILL_Y,
+                                    0, 0, 0, 0, 0, 0, 0, 0)
+        left = FXVerticalFrame(content, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        right = FXVerticalFrame(content, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        renderer = renderer_mod.FormRenderer(form, lang).bind_schema(schema_id, spec)
+        for index, section in enumerate(schema.sections):
+            column = left if index % 2 == 0 else right
+            title = i18n.gui_safe(section.title_for(lang), section.id)
+            group = FXGroupBox(column, title,
+                               LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_GROOVE)
+            renderer.build_section(section, AFXVerticalAligner(group), spec)
+        self.renderers[schema_id] = renderer
+        self.pages[schema_id] = page
+        return page
+
+    def show_scenario(self, index):
+        """Switch the visible page and the note that describes it."""
+        if not 0 <= index < len(self.simspec_form.scenario_ids):
+            return
+        self.switcher.setCurrent(index)
+        entry = self.simspec_form.scenarios_entry_at(index)
+        self.scenario_note.setText(_note(entry))
+        if hasattr(self.combo, "setCurrentItem"):
+            self.combo.setCurrentItem(index)
+
+    # -- AFX contract -------------------------------------------------------
+    def processUpdates(self):
+        """Called by AFX before the form is accepted: copy widgets into specs."""
+        form = self.simspec_form
+        for schema_id, renderer in self.renderers.items():
+            renderer.apply_to(form.specs[schema_id])
         form.build_on_ok = bool(self.build_check.getCheck())
         form.submit_on_ok = bool(self.submit_check.getCheck())
         form.write_spec()
         return True
+
+
+def _label(entry):
+    name = (entry.get("name") or {}).get("en") or entry.get("id") or "scenario"
+    return name.encode("ascii", "replace").decode("ascii")
+
+
+def _note(entry):
+    summary = (entry.get("summary") or {}).get("en") or ""
+    note = "Scenario: %s" % _label(entry)
+    if summary:
+        note += " - " + summary.encode("ascii", "replace").decode("ascii")
+    return note

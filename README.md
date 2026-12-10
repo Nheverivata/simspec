@@ -1,6 +1,6 @@
 # SimSpec — Abaqus Simulation Spec Assistant
 
-> Status: **M5 完成、M6 进行中（v0.9.0）**。插件可在 Abaqus/CAE 2024 里加载：选场景 → 填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态。
+> Status: **M5 完成、M6 进行中（v0.10.0）**。插件可在 Abaqus/CAE 2024 里加载：下拉选场景 → 填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态。
 > 场景目录（`catalog/scenarios/`）收录 12 类实验场景：5 个 L1 可自动建模（单轴拉伸、条状拉伸、单轴压缩、块体压缩、三点弯曲），7 个 L2/L3 只生成规格与检查清单。新增 L1 场景 = 一份 schema + 一个建模分派。
 > 完整用户手册见 [`docs/使用手册.md`](docs/使用手册.md)；英文 README 见 [`README.en.md`](README.en.md)。
 

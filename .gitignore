@@ -23,6 +23,7 @@ save_abaqus*.rec*
 *.023
 *.1
 *.2
+ABQcaeK*.exception
 
 # Build / dist
 dist/

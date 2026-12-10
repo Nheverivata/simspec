@@ -3,12 +3,20 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-10 20:05）
+## 当前状态（2026-12-10 20:08）
 
-阶段：**M5 完成、M6 进行中（v0.9.0）**。五个 L1 场景（单轴拉伸、条状拉伸、单轴压缩、
+阶段：**M5 完成、M6 进行中（v0.10.0）**。五个 L1 场景（单轴拉伸、条状拉伸、单轴压缩、
 块体压缩、三点弯曲）× 两类材料在本机端到端验证；`catalog/scenarios/` 已收录 12 类场景
-（5 个可执行 + 7 个只出规格与检查清单）。M6 第 1 项（场景目录 10+）已完成，下一项是
-GUI 场景下拉与表格可编辑。
+（5 个可执行 + 7 个只出规格与检查清单）。M6 第 1 项（场景目录 10+）已完成；第 2 项
+（单入口对话框：场景下拉 + `AFXTable` 可编辑表格）代码与测试完成，**下拉/表格的真机点击
+尚待验证**——验证期间本机 CAE 已无法再启动（残留会话无法结束，纯 CAE 新启动亦
+`ipc_CONNECTION_BROKEN` / 内核 ABORT），与插件无关。下一项是 M6 第 3 项（材料 L2/L3 脚手架）。
+
+AFX 探测结论（2026-12-10，真实 GUI 进程）：`FXSwitcher`、`AFXTable`（5 参构造与
+`setTableSize/setItemText/getItemText/setColumnText/setColumnWidth`）、`FXButton` 可用；
+`AFXComboBox` 未绑定关键字可建但 `setSelector` 会被复位，绑定关键字时 selector 恒为 13，
+合成事件无法验证 `FXMAPFUNC` 分派。故下拉切换按官方 `gettingStarted_plugin.py:20` 模式
+实现，真机点击待验；若失效，退回「每场景一个菜单按钮」或 `FXTabBook` 原生分页。
 
 三个经典场景 × 两类材料（弹塑性 PLA、超弹性 TPU）全部端到端跑通：
 spec → CAE 建模 → inp → Abaqus/Standard 求解成功。用户手册与 5 份示例已就位；

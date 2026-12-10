@@ -16,7 +16,6 @@ from abaqusGui import getAFXApp  # noqa: E402
 
 import simspec_i18n  # noqa: E402
 import simspec_meta  # noqa: E402
-import simspec_schema  # noqa: E402
 from simspec_gui_form import SimSpecForm  # noqa: E402
 from simspec_gui_settings import SimSpecSettingsForm  # noqa: E402
 from simspec_gui_status import SimSpecStatusForm  # noqa: E402
@@ -28,20 +27,19 @@ _APPLICABLE_MODULES = [
 ]
 
 _DESCRIPTION = (
-    "SimSpec 仿真规格助手：把自然语言仿真需求转成可校验的仿真规格（spec），"
-    "再确定性构建 Abaqus 模型。\n\n"
-    "当前版本：三个场景（单轴拉伸/单轴压缩/三点弯曲）、材料与模型目录、"
-    "schema 驱动参数界面、确定性校验、prompt 与建模步骤、模型生成与作业状态。"
+    "SimSpec 仿真规格助手：在同一个对话框里切换场景（单轴拉伸 / 条带拉伸 / "
+    "单轴压缩 / 方块压缩 / 三点弯曲），参数由 JSON schema 生成，校验通过后"
+    "确定性构建 Abaqus 模型并写出可复核的 prompt、建模步骤与 inp。"
 )
 _DESCRIPTION_EN = (
     "SimSpec turns a plain-language simulation request into a validated spec, "
     "then a deterministic Abaqus model.\n\n"
-    "Current release: three scenarios (uniaxial tension, uniaxial compression, "
-    "three-point bending), a material/model catalog, schema-driven forms, "
-    "deterministic validation, prompt + build plan, model build and job status."
+    "Current release: five executable scenarios (uniaxial tension, strip "
+    "tension, uniaxial compression, block compression, three-point bending) "
+    "in one dialog, plus a material/model catalog, deterministic validation, "
+    "prompt + build plan, and job status. 'Settings' holds language and data "
+    "location."
 )
-
-_SETTINGS_DESCRIPTION = "设置语言、输出目录与 Schema 目录。"
 
 
 def _register_button(toolset, form, text, description):
@@ -57,22 +55,17 @@ def _register_button(toolset, form, text, description):
 
 
 def register():
-    """Register one menu entry per scenario, plus the settings entry."""
+    """Register the single scenario entry, plus settings and job status."""
     # Abaqus echoes registration text through a console stream that defaults to
     # the ANSI code page; UTF-8 keeps Chinese labels from aborting start-up.
     simspec_i18n.make_console_unicode_safe()
     # Menu and tooltip text is widget text: keep it ASCII for the reason
     # documented in simspec_gui_dialog (ANSI conversion aborts CAE).
     toolset = getAFXApp().getAFXMainWindow().getPluginToolset()
-    for schema_id in simspec_schema.list_schema_ids():
-        schema = simspec_schema.load_schema(schema_id)
-        text = "SimSpec - " + simspec_i18n.gui_safe(
-            schema.title_for("en"), schema.id)
-        description = "%s\n\n%s" % (
-            _DESCRIPTION_EN,
-            simspec_i18n.gui_safe(schema.description_en, schema.id))
-        _register_button(toolset, SimSpecForm(toolset, schema_id),
-                         text, description)
+    _register_button(
+        toolset, SimSpecForm(toolset),
+        "SimSpec - New simulation spec...",
+        _DESCRIPTION_EN)
     _register_button(
         toolset, SimSpecSettingsForm(toolset),
         simspec_i18n.gui_tr("SimSpec 设置"),

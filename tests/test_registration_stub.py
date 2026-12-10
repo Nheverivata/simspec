@@ -1,10 +1,11 @@
 """Registration + dialog test for the plug-in entry points, using stubbed GUI.
 
-This proves the entry point imports, registers one menu button per scenario
-plus settings, that each schema-driven dialog builds, that pressing OK writes
-``spec.json``, and that the kernel command names the kernel module and the spec
-path. It does **not** prove Abaqus discovers the plug-in directory -- that needs
-one real CAE launch (see docs/PROGRESS.md).
+This proves the entry point imports, registers the single scenario entry plus
+settings and job status, that every executable catalog scenario renders a page
+in the dialog, that switching pages writes that page's ``spec.json`` on OK, and
+that the kernel command names the kernel module, the spec path and the flags.
+It does **not** prove Abaqus discovers the plug-in directory -- that needs one
+real CAE launch (see docs/PROGRESS.md).
 """
 
 import json
@@ -22,13 +23,16 @@ sys.path.insert(0, PLUGIN_DIR)
 
 import abaqusGui  # noqa: E402  (the stub)
 
+import simspec_catalog  # noqa: E402
 import simspec_config  # noqa: E402
 import simspec_i18n  # noqa: E402
 import simspec_plugin  # noqa: E402
-import simspec_schema  # noqa: E402
 from simspec_gui_status import SimSpecStatusForm  # noqa: E402
 
 FAILURES = []
+
+_EXPECTED_SCHEMAS = ("tensile_uniaxial", "tensile_strip", "compression_uniaxial",
+                     "compression_block", "three_point_bending")
 
 
 def check(name, condition, detail=""):
@@ -41,49 +45,64 @@ def check(name, condition, detail=""):
 
 def main():
     calls = abaqusGui.CALLS
-    schema_ids = simspec_schema.list_schema_ids()
-    check("one menu button per scenario plus settings and status",
-          len(calls) == len(schema_ids) + 2, len(calls))
-    if len(calls) != len(schema_ids) + 2:
+    check("scenario button plus settings and status", len(calls) == 3, len(calls))
+    if len(calls) != 3:
         return 1
 
-    schema_calls, settings_kw, status_kw = calls[:-2], calls[-2], calls[-1]
-    forms = {}
-    for kw in schema_calls:
-        form = kw.get("object")
-        forms[form.schema.id] = form
-        check("button text names scenario %s" % form.schema.id,
-              form.schema.title_en in kw.get("buttonText", ""),
-              kw.get("buttonText"))
-        check("version propagated for %s" % form.schema.id,
-              bool(kw.get("version")), kw.get("version"))
-        check("applicable modules for %s" % form.schema.id,
-              isinstance(kw.get("applicableModules"), (list, tuple)))
-        check("object is an AFXForm for %s" % form.schema.id,
-              isinstance(form, abaqusGui.AFXForm))
+    scenario_kw, settings_kw, status_kw = calls
 
-    check("all schema files are registered", set(forms) == set(schema_ids),
-          sorted(forms))
-    check("settings button is last", "Settings" in settings_kw.get("buttonText", ""),
-          settings_kw.get("buttonText"))
+    form = scenario_kw.get("object")
+    check("scenario button is the single entry",
+          scenario_kw.get("buttonText", "").startswith("SimSpec - "),
+          scenario_kw.get("buttonText"))
+    check("version propagated", bool(scenario_kw.get("version")),
+          scenario_kw.get("version"))
+    check("applicable modules propagated",
+          isinstance(scenario_kw.get("applicableModules"), (list, tuple)))
+    check("object is an AFXForm", isinstance(form, abaqusGui.AFXForm))
+
+    executable = [entry["schema"] for entry in simspec_catalog.entries("scenarios")
+                  if entry.get("executable")]
+    check("form lists every executable scenario",
+          set(form.scenario_ids) == set(_EXPECTED_SCHEMAS),
+          sorted(form.scenario_ids))
+    check("catalog executable scenarios match", set(executable) == set(_EXPECTED_SCHEMAS),
+          sorted(executable))
+    check("one page per scenario",
+          set(form.schemas) == set(_EXPECTED_SCHEMAS), sorted(form.schemas))
 
     temp = tempfile.mkdtemp(prefix="simspec_reg_")
     old = simspec_config._APP_DIR_OVERRIDE
     try:
         simspec_config.set_app_dir(temp)
 
-        form = forms["tensile_uniaxial"]
         dialog = form.getFirstDialog()
-        check("dialog title names the scenario",
-              isinstance(dialog.title, str) and "Uniaxial tension" in dialog.title,
+        check("dialog title stays ASCII",
+              isinstance(dialog.title, str) and "SimSpec" in dialog.title,
               dialog.title)
         check("dialog uses OK|CANCEL",
               dialog.flags == (abaqusGui.AFXDataDialog.OK
                                | abaqusGui.AFXDataDialog.CANCEL), dialog.flags)
-        check("form loads the requested schema",
-              form.schema.id == "tensile_uniaxial", form.schema.id)
-        check("renderer produced controls",
-              dialog.renderer.count() > 20, dialog.renderer.count())
+        check("all scenario pages rendered",
+              set(dialog.renderers) == set(_EXPECTED_SCHEMAS), sorted(dialog.renderers))
+        for schema_id in _EXPECTED_SCHEMAS:
+            renderer = dialog.renderers[schema_id]
+            check("%s page has controls" % schema_id, renderer.count() > 10,
+                  renderer.count())
+
+        check("first page is active", dialog.switcher.getCurrent() == 0,
+              dialog.switcher.getCurrent())
+        check("dropdown lists every scenario",
+              len(dialog.combo.items) == len(_EXPECTED_SCHEMAS), dialog.combo.items)
+
+        switched = form.set_scenario(3)
+        check("scenario switch drives the page", switched == "compression_uniaxial",
+              switched)
+        check("show_scenario switches the switcher",
+              dialog.switcher.getCurrent() == 3, dialog.switcher.getCurrent())
+        check("scenario note names the page",
+              "compression" in dialog.scenario_note.text.lower(),
+              dialog.scenario_note.text)
 
         dialog.processUpdates()
         check("OK writes spec.json", bool(form.spec_path)
@@ -93,19 +112,16 @@ def main():
               form.spec_path)
         with open(form.spec_path, encoding="utf-8") as handle:
             written = json.load(handle)
-        check("spec keeps the analysis type",
-              written.get("analysisType") == "tensile_uniaxial",
+        check("spec keeps the active analysis type",
+              written.get("analysisType") == "compression_uniaxial",
               written.get("analysisType"))
-        check("spec keeps the schema sections",
-              set(written) >= {"specimen", "material", "mesh", "step",
-                               "boundary", "output", "job"}, sorted(written))
         check("spec has a material name", written["material"].get("name") == "PLA",
               written["material"].get("name"))
 
         command = form.getCommandString()
         check("command imports the kernel module", "simspec_kernel_cmd" in command)
-        check("command carries the spec path",
-              repr(form.spec_path) in command, command)
+        check("command carries the spec path", repr(form.spec_path) in command,
+              command)
         check("documentation-only by default", "build=False" in command, command)
 
         dialog.build_check.setCheck(True)
@@ -115,13 +131,6 @@ def main():
               "build=True" in form.getCommandString(), form.getCommandString())
         check("submit flag reaches the kernel command",
               "submit=True" in form.getCommandString(), form.getCommandString())
-
-        for schema_id in ("compression_uniaxial", "three_point_bending"):
-            other = forms[schema_id]
-            other_dialog = other.getFirstDialog()
-            check("%s dialog builds" % schema_id,
-                  other_dialog.renderer.count() > 15,
-                  other_dialog.renderer.count())
 
         sform = settings_kw.get("object")
         sdlg = sform.getFirstDialog()

@@ -10,8 +10,72 @@ LAYOUT_FILL_Y = 0x0002
 FRAME_GROOVE = 0x0004
 TRUE = 1
 FALSE = 0
+SEL_COMMAND = 0
+MKUINT = lambda message, ident=0: (message, ident)
+SELID = lambda code: code[1]
+SELTYPE = lambda code: code[0]
 
 CALLS = []
+
+
+class _Widget(object):
+    def __init__(self, parent=None, *args, **kwargs):
+        self.parent = parent
+        self.args = args
+        self.kwargs = kwargs
+
+
+def FXMAPFUNC(obj, sel, ident, func):
+    """Stand-in: the real macro installs a message-table entry on ``obj``."""
+    entries = getattr(obj, "_fxmapfuncs", None)
+    if entries is None:
+        entries = []
+        obj._fxmapfuncs = entries
+    entries.append((sel, ident, func))
+    return True
+
+
+class FXSwitcher(_Widget):
+    """Pages stack; ``setCurrent`` chooses the visible one."""
+
+    def __init__(self, parent=None, *args, **kwargs):
+        _Widget.__init__(self, parent)
+        self.pages = []
+        self._current = 0
+
+    def setCurrent(self, index):
+        self._current = int(index)
+
+    def getCurrent(self):
+        return self._current
+
+
+class AFXTable(_Widget):
+    """Editable grid mirroring the Qt table: rows of text, indexed from zero."""
+
+    def __init__(self, parent, *args, **kwargs):
+        _Widget.__init__(self, parent)
+        self.nrows = 0
+        self.ncols = 0
+        self.cells = {}
+        self.column_texts = {}
+
+    def setTableSize(self, nrows, ncols):
+        self.nrows = int(nrows)
+        self.ncols = int(ncols)
+        return True
+
+    def setItemText(self, row, column, text):
+        self.cells[(int(row), int(column))] = text
+
+    def getItemText(self, row, column):
+        return self.cells.get((int(row), int(column)), "")
+
+    def setColumnText(self, column, text):
+        self.column_texts[int(column)] = text
+
+    def setColumnWidth(self, column, width):
+        return True
 
 
 class AFXGuiCommand(object):
@@ -25,13 +89,6 @@ class AFXGuiCommand(object):
 
     def getCommandString(self):
         return "%s.%s()" % (self.module, self.name)
-
-
-class _Widget(object):
-    def __init__(self, parent=None, *args, **kwargs):
-        self.parent = parent
-        self.args = args
-        self.kwargs = kwargs
 
 
 class FXLabel(_Widget):
@@ -63,7 +120,15 @@ class AFXVerticalAligner(_Widget):
 
 
 class AFXNote(_Widget):
-    pass
+    def __init__(self, parent=None, text="", *args, **kwargs):
+        _Widget.__init__(self, parent)
+        self.text = text
+
+    def setText(self, text):
+        self.text = text
+
+    def getText(self):
+        return self.text
 
 
 class _Keyword(object):
@@ -130,6 +195,14 @@ class AFXComboBox(_Widget):
         self.tgt = tgt
         self.items = []
         self._index = 0
+        self.target = None
+        self.selector = 0
+
+    def setTarget(self, target):
+        self.target = target
+
+    def setSelector(self, selector):
+        self.selector = selector
 
     def appendItem(self, text):
         self.items.append(text)
@@ -185,6 +258,8 @@ class AFXDataDialog(object):
 
 
 class AFXForm(object):
+    ID_LAST = 13
+
     def __init__(self, owner=None):
         self.owner = owner
 

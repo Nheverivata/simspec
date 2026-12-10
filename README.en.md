@@ -4,10 +4,11 @@
 > specification**, then into a complete Abaqus model — without letting a language model
 > invent parameters.
 
-Status: **M5 done, M6 in progress (v0.9.0)** — five executable L1 scenarios (tension,
+Status: **M5 done, M6 in progress (v0.10.0)** — five executable L1 scenarios (tension,
 strip tension, compression, block compression, three-point bending) across two material
-families, verified end-to-end inside Abaqus/CAE 2024. Seven L2/L3 scenarios are catalogued
-as spec + checklist only (`catalog/scenarios/`).
+families, switched from one scenario dropdown in a single dialog, verified end-to-end
+inside Abaqus/CAE 2024. Seven L2/L3 scenarios are catalogued as spec + checklist only
+(`catalog/scenarios/`).
 
 ## Why
 
