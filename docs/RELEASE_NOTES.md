@@ -1,28 +1,33 @@
-# v0.11.4 — 测试不再污染崩溃取证
+# v0.11.5 — CAE 启动即退出已修复
 
-这是一次诊断版收尾：修掉了一个会让现场取证失真的问题，并补齐 0.11.2 起的崩溃追踪。
+这一版修的是 **0.11.3 引入的启动崩溃**：CAE 还没显示菜单就报
+`Failed to encode Unicode object to locale` 并退出。
+
+## 根因
+
+诊断菜单项用了 `gui_tr("SimSpec 诊断…")`，该 msgid 漏了英文翻译，返回的中文标签
+在 CAE 构建菜单时被 Windows ANSI 代码页（本机为 cp1252）转换失败，GUI 进程终止。
+trace 显示插件注册全部完成（`plugin: register end`）后才死，不是控件栈问题。
 
 ## 修复
 
-- **测试不再写入真实 `trace.log`**：`test_registration_stub` 导入插件会触发崩溃追踪的初始化，桩对话框的构建过程此前被记进 `<数据根>\trace.log`，看起来和真机 CAE 会话一模一样。现在测试在导入前把 `SIMSPEC_HOME` 指到临时目录，真实数据根只在 CAE 真正启动时写入。
+- `simspec_i18n.menu_safe()`：注册文本强制 ASCII，编不进去就回退到英文兜底；
+- `_register_button` 对所有 `buttonText` / `description` 调用该守卫，漏翻译或
+  catalog 中的中文名不会再带崩 CAE；
+- 补上诊断项的英文翻译；恢复被写成乱码的 `simspec_meta.TITLE_KEY`；
+- `test_registration_stub` 新增断言：**所有注册菜单文本必须为 ASCII**。
 
-## 诊断能力（0.11.2 → 0.11.3 累积）
-
-- 插件导入分阶段、取 toolset、逐个菜单注册前后均有标记；
-- 每个表单覆写 `activate()`，记录“点击是否到达 Python”；
-- 对话框逐 section、逐控件记录构建进度；
-- 新增最小对话框 `SimSpec diag - minimal dialog...`（仅两条说明 + OK），用于把问题二分到 `AFXDataDialog` 基础路径或页签/渲染器路径；
-- 崩溃时 `faulthandler` 会把完整 Python 栈写进 `trace.log`。
-
-## 安装
-
-1. 解压 `simspec-0.11.4.zip`；
-2. `powershell -ExecutionPolicy Bypass -File .\tools\install.ps1`（默认装到 `%USERPROFILE%\abaqus_plugins\simspec`）；
-3. 重启 Abaqus/CAE，看 `Plug-ins → SimSpec`。
-
-数据目录默认在 `%USERPROFILE%\.simspec`，可用 `-DataRoot` 迁移到其他盘（本机已迁到 `E:\Abaqus\simspec`，`C:` 下只留一个指针文件）。
+本机实测：插件加载 → 全部菜单注册 → GUI 存活；日志无编码错误。
 
 ## 已知问题
 
-- 主对话框在部分机器上仍会让 GUI 进程退出（无 Python 栈）。请先点 `SimSpec diag - minimal dialog...`，再把 `trace.log` 发回；这一步能把范围缩到基础对话框路径或页签/控件栈路径。
-- 单入口对话框的场景切换与表格编辑是 0.10.0 起的新路径，尚未在真机完成一次完整点验；v0.6.5 验证过的形态是“每个场景一个菜单入口”。
+- 0.10.0 起单入口对话框的“场景切换 / 页签”路径在真机上仍有一次未定位的
+  `ABQcaeG` 异常退出（与本次启动崩溃无关）。0.11.5 起 `trace.log` 会记录到崩溃前
+  最后一个控件；请复现后把该文件发回。
+- 界面文字因 ANSI 限制固定为英文；spec、prompt、报告的内容语言仍可在“设置”里切换。
+
+## 安装
+
+1. 解压 `simspec-0.11.5.zip`；
+2. `powershell -ExecutionPolicy Bypass -File .\tools\install.ps1`；
+3. 重启 Abaqus/CAE，`Plug-ins → SimSpec`。
