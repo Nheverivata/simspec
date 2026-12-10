@@ -88,6 +88,9 @@ def main():
         dialog.processUpdates()
         check("OK writes spec.json", bool(form.spec_path)
               and os.path.isfile(form.spec_path), form.spec_path)
+        check("spec lands in a per-job folder",
+              os.path.basename(os.path.dirname(form.spec_path)) == "SimSpec-1",
+              form.spec_path)
         with open(form.spec_path, encoding="utf-8") as handle:
             written = json.load(handle)
         check("spec keeps the analysis type",

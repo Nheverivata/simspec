@@ -5,7 +5,7 @@ the Abaqus kernel process, and plain ``abaqus python`` self-tests.
 """
 
 NAME = "SimSpec"
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 AUTHOR = "DSHdesign"
 PLUGIN_ID = "simspec"
 

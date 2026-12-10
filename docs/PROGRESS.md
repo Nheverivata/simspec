@@ -177,3 +177,11 @@ prompt/plan/report（**未勾选建模**，所以没有生成模型，符合设�
 1. 读本文件 → `docs/ROADMAP.md` → `git log --oneline -10` → 最近一条 ADR。
 2. 只做「下一步」里的第一条，做完更新本文件再继续。
 3. 每个里程碑：更新 CHANGELOG、打 tag、跑全部 `tests/*.py`。
+
+2026-12-10 18:55：用户反馈"两个复选框都勾了还是没东西出现"。检查消息区：`model built
+(13 ops)`、`job submitted`、`Analysis Input File Processor completed successfully`，模型树
+已出现 `SimSpec-1` —— 模型确实建好了，只是视口没切过去。v0.8.0 修复：`_show_model()`
+在建模后 `displayedObject = rootAssembly` + `fitView`（noGUI 下静默跳过）。
+同时按用户要求改为按作业名分目录：`out\<作业名>\` 收敛 spec/prompt/plan/report、inp 与
+odb/dat/stt 等求解文件；同名作业重跑覆盖；`install.ps1 -DataRoot` 允许安装时选数据根。
+已将 `E:\Abaqus\simspec\out` 根部散落的 `SimSpec-1.*` 与四个生成物迁入 `out\SimSpec-1\`。

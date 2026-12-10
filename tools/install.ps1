@@ -25,7 +25,8 @@
 [CmdletBinding()]
 param(
     [string]$Target,
-    [switch]$NoBackup
+    [switch]$NoBackup,
+    [string]$DataRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -84,6 +85,16 @@ Get-ChildItem -Path $src -Recurse -File | Where-Object {
     $targetFile = Join-Path $dest $relative
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $targetFile) | Out-Null
     Copy-Item -LiteralPath $_.FullName -Destination $targetFile -Force
+}
+
+if ($DataRoot) {
+    $rootScript = Join-Path $PSScriptRoot 'set_data_root.ps1'
+    if (Test-Path $rootScript) {
+        Write-Host "Setting data root to: $DataRoot"
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $rootScript -Path $DataRoot
+    } else {
+        Write-Host "set_data_root.ps1 not found next to install.ps1; skipping -DataRoot."
+    }
 }
 
 Write-Host "SimSpec $version installed to: $dest"

@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.8.0] - 2026-12-10
+
+### Added
+- 每次运行的数据放在按作业名命名的子目录：`out\<作业名>\` 内含 spec / prompt /
+  plan / report、`inp` 与 Abaqus 求解文件；同名作业重跑覆盖该目录。
+- 建模完成后自动把新模型切到视口并 fitView（此前模型已在模型树里，但视口空白）。
+- `install.ps1 -DataRoot <path>`：安装时即可指定数据根，适合换盘与多用户。
+
+### Changed
+- `simspec_output.job_folder()`：作业名安全化（非法字符转 `_`，空名回退 `run`）。
+- 对话框写 `spec.json` 前先建作业目录；状态菜单按作业目录读取。
+
+### Fixed
+- “勾选建模后看不到东西”：模型其实已经建好（模型树多出 SimSpec-1），只是视口
+  没有切换；现在建模结束会自动显示。
 ## [0.7.0] - 2026-12-10
 
 ### Added

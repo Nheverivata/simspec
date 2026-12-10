@@ -101,6 +101,7 @@ def _build(spec, schema, outdir, paths, submit):
     paths["inp"] = os.path.join(outdir, "%s.inp" % job_name)
     _say("SimSpec: model built (%s ops), inp -> %s"
          % (len(plan.ops), paths["inp"]))
+    _show_model(plan.name)
     _remember_job(outdir, plan.name)
     paths["status"] = simspec_job.read_status(outdir, plan.name)
 
@@ -116,4 +117,23 @@ def _remember_job(outdir, job_name):
         simspec_config.set_value("lastJobDir", outdir)
         simspec_config.set_value("lastJobName", job_name)
     except Exception:  # status menu is a convenience; never fail the build
+        pass
+
+
+def _show_model(model_name):
+    """Display the freshly built model so the user sees it without navigating.
+
+    Kernel-only: the noGUI test runs have no viewport, in which case the whole
+    block is skipped silently - display is a convenience, never a build step.
+    """
+    try:
+        from abaqus import mdb, session
+        name = getattr(session, "currentViewportName", None)
+        if name:
+            viewport = session.viewports[name]
+        else:
+            viewport = list(session.viewports.values())[0]
+        viewport.setValues(displayedObject=mdb.models[model_name].rootAssembly)
+        viewport.view.fitView()
+    except Exception:
         pass

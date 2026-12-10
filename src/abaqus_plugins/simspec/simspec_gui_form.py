@@ -66,10 +66,16 @@ class SimSpecForm(AFXForm):
         return self.dialog
 
     def write_spec(self):
-        """Persist the current spec so the kernel command can pick it up."""
-        outdir = simspec_config.output_dir()
+        """Persist the current spec so the kernel command can pick it up.
+
+        Each job gets its own folder under the data root, so the artefacts, the
+        input deck and the solver files of one run stay together.
+        """
+        job = self.spec.get("job") or {}
+        folder = simspec_output.job_folder(
+            simspec_config.output_dir(), job.get("name"))
         self.spec_path = simspec_output.write_spec(
-            self.spec, os.path.join(outdir, "spec.json"))
+            self.spec, os.path.join(folder, "spec.json"))
         return self.spec_path
 
     def getCommandString(self):

@@ -67,7 +67,7 @@ SimSpec 产生的所有数据都放在同一个「数据根」下：
 
 ```
 <root>\settings.json   语言/输出目录/最近作业等设置
-<root>\out\            spec.json、prompt.md、plan.md、report.json、*.inp、作业文件
+<root>\out\<作业名>\   spec.json、prompt.md、plan.md、report.json、*.inp、*.odb 等
 ```
 
 查找顺序（先到先得）：
@@ -84,6 +84,15 @@ powershell -ExecutionPolicy Bypass -File .\tools\set_data_root.ps1 -Path 'E:\Aba
 
 脚本会把已有的 settings.json、out\ 一起搬过去，原目录只留一个 19 字节的
 home.txt 指针；之后重启 CAE，新生成的文件就都在新根目录下。
+
+安装时也可以直接指定数据根（适合新机器 / 多人共用一台机器）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -DataRoot 'D:\Abaqus\simspec'
+```
+
+每次运行按作业名建子目录，同名作业重跑会覆盖该目录；一次运行的所有文件（含求解
+结果 .odb/.dat）都在一起。建模完成后插件会自动把新模型显示到视口。
 
 ## License
 

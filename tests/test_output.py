@@ -70,6 +70,16 @@ def main():
               all(os.path.isfile(kernel_paths[key])
                   for key in ("prompt", "plan", "report")))
         check("kernel command reports ok", kernel_paths["ok"] is True)
+
+        check("job folder sanitises the name",
+              os.path.basename(output_mod.job_folder(temp, "My Job 1")) == "My_Job_1",
+              output_mod.job_folder(temp, "My Job 1"))
+        check("job folder falls back to run",
+              os.path.basename(output_mod.job_folder(temp, "")) == "run",
+              output_mod.job_folder(temp, ""))
+        check("job folder keeps safe names as-is",
+              os.path.basename(output_mod.job_folder(temp, "SimSpec-1")) == "SimSpec-1",
+              output_mod.job_folder(temp, "SimSpec-1"))
     finally:
         shutil.rmtree(temp, ignore_errors=True)
 

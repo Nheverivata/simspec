@@ -101,8 +101,14 @@ To move it (takes effect on the next CAE start, no logoff needed):
 powershell -ExecutionPolicy Bypass -File .\tools\set_data_root.ps1 -Path 'E:\Abaqus\simspec'
 ```
 
-The layout is `<root>\settings.json` and `<root>\out\` (spec, prompt, plan,
-report, input decks and job files).
+The layout is `<root>\settings.json` and `<root>\out\<job>\` - one folder per
+job holding spec, prompt, plan, report, input deck and solver files.
+
+You can also pick the root at install time:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -DataRoot 'D:\Abaqus\simspec'
+```
 
 ## License
 

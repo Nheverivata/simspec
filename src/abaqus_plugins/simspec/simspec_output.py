@@ -7,6 +7,7 @@ and in the headless tests, and never imports any Abaqus module on its own.
 
 import json
 import os
+import re
 
 import simspec_prompt
 import simspec_schema
@@ -17,11 +18,30 @@ PROMPT_FILE = "prompt.md"
 PLAN_FILE = "plan.md"
 REPORT_FILE = "report.json"
 
+_UNSAFE = re.compile(r"[^A-Za-z0-9_.-]+")
+
+
+def job_folder(root, job_name):
+    """One folder per job under ``root``: ``out/SimSpec-1/{spec,prompt,...}``.
+
+    The job name is also the Abaqus job name, so everything a run produces -
+    the four artefacts, the input deck and the solver files - stays together.
+    Unsafe characters are replaced and an empty name falls back to ``run``.
+    """
+    name = _UNSAFE.sub("_", (job_name or "").strip()).strip("._") or "run"
+    return os.path.join(os.path.abspath(root), name)
+
 
 def write_spec(spec, path):
     """Write only ``spec.json`` (the GUI does this before sending the command)."""
+    _ensure_dir(os.path.dirname(os.path.abspath(path)))
     _write_text(path, json.dumps(spec, ensure_ascii=False, indent=2))
     return os.path.abspath(path)
+
+
+def _ensure_dir(directory):
+    if directory and not os.path.isdir(directory):
+        os.makedirs(directory)
 
 
 def write_package(spec, schema, outdir, lang="zh"):
