@@ -71,14 +71,14 @@
 - [x] 用户手册（中文 `docs/使用手册.md`）；英文快速上手并入 M5 的英文 README
 - [ ] 视频/GIF 演示（可选，需 GUI 实测后录）
 
-## M5 打包（进行中）
+## M5 打包（完成）
 
 - [x] 安装脚本加固（检测版本、备份旧版、卸载）
 - [x] 英文 README（GitHub 主 README）
 - [x] 中文市场描述
 - [x] 版本矩阵 `docs/COMPAT.md`
-- [ ] License 决策（需用户拍板）
-- [ ] GitHub Release 上传（需用户账号）
+- [x] License 决策：Apache-2.0 + NOTICE（2026-12-10）
+- [x] GitHub 仓库与 tags 推送（Nheverivata/simspec，2026-12-10）
 
 ## M6 迭代
 

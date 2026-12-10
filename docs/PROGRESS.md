@@ -185,3 +185,8 @@ prompt/plan/report（**未勾选建模**，所以没有生成模型，符合设�
 同时按用户要求改为按作业名分目录：`out\<作业名>\` 收敛 spec/prompt/plan/report、inp 与
 odb/dat/stt 等求解文件；同名作业重跑覆盖；`install.ps1 -DataRoot` 允许安装时选数据根。
 已将 `E:\Abaqus\simspec\out` 根部散落的 `SimSpec-1.*` 与四个生成物迁入 `out\SimSpec-1\`。
+
+2026-12-10 19:43：用户实拍确认——重启 CAE 后勾选建模，模型树出现 SimSpec-1，视口直接显示
+狗骨试样（13 ops），inp 落在 `E:\Abaqus\simspec\out\SimSpec-1\SimSpec-1.inp`，作业已提交且
+Input File Processor 成功。**M5 人工验证通过**：安装→对话框→建模→inp→作业全链路在真实
+Windows CAE GUI 上走通；v0.8.0 已推送 GitHub（master f0e6021 + tag v0.8.0）。
