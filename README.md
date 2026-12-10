@@ -1,6 +1,6 @@
 # SimSpec — Abaqus Simulation Spec Assistant
 
-> Status: **M4 完成、M5 打包中（v0.6.1）**。插件可在 Abaqus/CAE 2024 里加载：填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态。
+> Status: **M4 完成、M5 打包中（v0.6.5）**。插件可在 Abaqus/CAE 2024 里加载：填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态。
 > 完整用户手册见 [`docs/使用手册.md`](docs/使用手册.md)；英文 README 见 [`README.en.md`](README.en.md)。
 
 SimSpec is an Abaqus/CAE plug-in that turns a natural-language simulation request into a
@@ -63,4 +63,7 @@ team/          常驻团队工件（任务板、规格、评审、测试证据�
 
 ## License
 
-TBD（M5 决定）。
+Apache License 2.0 —— 见 [LICENSE](LICENSE)，版权与署名声明见 [NOTICE](NOTICE)。
+允许商用、修改、私有再发布，需保留声明并附带许可证副本；附带专利授权与专利反击条款。
+
+Copyright 2026 Nheverivata.

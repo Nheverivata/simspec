@@ -16,6 +16,9 @@ v0.6.4 修复用户实测反馈的两处对话框问题：① 点 OK 抛
 关键字值才是控件显示值，改为在创建控件**之前**把 spec 默认值写回 keyword
 （文本/数字/布尔/枚举）。真实安装副本待用户再点一次 OK 验证全链路。
 
+2026-12-10：开源发布（GitHub \Nheverivata/simspec\，Apache-2.0），新增 \LICENSE\、\NOTICE\，
+版本 v0.6.5；M5 仅剩「用户点 OK 验证」与「License/GitHub 决策」两件人工事项（License 已定）。
+
 已实测求解通过的作业：三点弯 PLA（17k 节点，11 s）、TPU 拉伸（C3D8RH 混合单元，
 48 增量，182 s，**COMPLETED SUCCESSFULLY**）、TPU 压缩（49 s，COMPLETED）。
 

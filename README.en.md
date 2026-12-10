@@ -89,4 +89,9 @@ else is catalogued and **refuses to build** instead of silently degrading.
 
 ## License
 
-TBD (pending decision) — see `docs/PROGRESS.md` for the open item.
+Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Commercial use, modification and private redistribution are permitted provided the
+notices and a copy of the license are kept. The license includes an express patent
+grant and a patent-retaliation clause.
+
+Copyright 2026 Nheverivata.

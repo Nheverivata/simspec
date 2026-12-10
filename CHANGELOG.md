@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.6.5] - 2026-12-10
+
+### Added
+- LICENSE（Apache License 2.0，全文）与 NOTICE（版权声明）。
+- README 中英文补充许可证与使用条款说明。
+- 首次发布到 GitHub：<https://github.com/Nheverivata/simspec>。
 ## [0.6.4] - 2026-12-09
 
 ### Fixed
