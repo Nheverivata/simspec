@@ -13,6 +13,11 @@ affects spec / prompt / report.
 
 from abaqusGui import *
 
+try:  # FXTabBook is missing/NULL on some builds; FXSwitcher is enough here.
+    from abaqusGui import FXSwitcher
+except ImportError:  # pragma: no cover - very old Abaqus
+    FXSwitcher = FXVerticalFrame
+
 import os
 
 import simspec_diag as diag
@@ -55,10 +60,9 @@ class SimSpecDialog(AFXDataDialog):
             "建模后立即提交作业（后台运行，不阻塞界面）"))
         _trace("checks ok")
 
-        self.switcher = FXTabBook(self, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        self.switcher = FXSwitcher(self, LAYOUT_FILL_X | LAYOUT_FILL_Y)
         for index, schema_id in enumerate(form.scenario_ids):
             _trace("page %s" % schema_id)
-            FXTabItem(self.switcher, _label(form.scenarios_entry_at(index)))
             page = FXVerticalFrame(self.switcher, LAYOUT_FILL_X | LAYOUT_FILL_Y)
             self._build_page(page, form.scenarios_entry_at(index), schema_id, lang)
             _trace("page done %s" % schema_id)

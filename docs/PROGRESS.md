@@ -3,7 +3,32 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-10 20:40）
+## 当前状态（2026-12-10 20:50）
+
+阶段：**M6 四项完成；主对话框崩溃已修复并用自动化 GUI 探针闭环**。
+
+**主对话框崩溃根因（0.11.6 已修）**：`simspec_gui_dialog.py` 第 41、46 行把
+“场景决定字段集合……”“场景”两条 msgid 交给 `gui_tr`，二者漏了英文翻译，返回中文
+→ AFXNote/FXLabel 在 ANSI 编码时让 GUI 进程退出。修法：补齐翻译；`gui_tr` 缺翻译时
+不再回退中文，而是降级为 ASCII 余量（一般 `...`），一条漏翻的字符串不可能再带走 CAE。
+`test_gui_strings` 改为扫描**所有模块**的 `gui_tr`/`gui_trf` 调用点。
+
+**第二处坑（0.11.6 已修）**：`FXTabBook` 在本机插槽对话框里 `new_FXTabBook` 返回 NULL
+（`SystemError`），场景页改用 `FXSwitcher`；诊断对话框同样改掉。
+
+**自动化 GUI 验证（不再依赖用户点验）**：探针 `probegui5_plugin.py` 在真实 CAE GUI
+进程里构造 `SimSpecForm` → `getFirstDialog()` → `show()` → 逐页 `show_scenario()`，
+日志 `ALL OK`、5 个场景页全部切换成功、进程存活；脚本留档在
+`tools/gui_probe/probegui5_plugin.py`（装到 `%USERPROFILE%\abaqus_plugins\probegui5\` 使用）。
+
+**安装器修复（0.11.6）**：`install.ps1` 改为“暂存目录 → 校验 → 备份 → 替换”，备份名冲突
+自动加序号；此前同一秒内连续安装会留下“备份成功、复制失败、插件目录消失”的状态。
+
+**仍未闭环**：0.11.5 启动崩溃与 0.11.6 对话框崩溃都是 ANSI 编码类问题；中文界面需要
+系统区域设置为中文（否则 `SIMSPEC_GUI_LANG=zh` 仍会被 `menu_safe`/`gui_tr` 压成 ASCII）。
+2021–2023 兼容仍按用户指示暂缓。
+
+## 历史状态（2026-12-10 20:40）
 
 阶段：**M6 四项完成**；0.11.5 修掉了“CAE 启动即退出”，主对话框的真机点验仍待用户。
 

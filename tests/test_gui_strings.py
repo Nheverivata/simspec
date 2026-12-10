@@ -42,9 +42,11 @@ def is_ascii(text):
 
 
 def gui_msgids():
+    """Every msgid passed to ``gui_tr``/``gui_trf`` in any module."""
     found = []
-    for name in ("simspec_gui_dialog.py", "simspec_gui_settings.py",
-                 "simspec_gui_status.py"):
+    for name in sorted(os.listdir(SRC)):
+        if not name.endswith(".py"):
+            continue
         path = os.path.join(SRC, name)
         tree = ast.parse(io.open(path, encoding="utf-8").read(), path)
         for node in ast.walk(tree):
@@ -75,6 +77,9 @@ def main():
         if not translation or not is_ascii(translation):
             missing.append("%s: %r" % (filename, msgid))
     check("every GUI msgid has an ASCII English translation", not missing, missing)
+
+    probe = i18n.gui_tr("未翻译的中文 msgid")
+    check("missing translation degrades to ASCII", is_ascii(probe), repr(probe))
 
     for schema_id in simspec_schema.list_schema_ids():
         schema = simspec_schema.load_schema(schema_id)

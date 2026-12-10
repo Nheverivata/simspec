@@ -76,6 +76,9 @@ _EN = {
         "Widget text stays English: Abaqus encodes it with the Windows ANSI code "
         "page and non-ASCII text aborts CAE. The language above controls spec, "
         "prompt and report content only.",
+    "场景": "Scenario",
+    "场景决定字段集合：每个场景由一份 JSON schema 生成，下拉切换即可换页。":
+        "Each scenario has its own JSON schema; the drop-down switches pages.",
     "参数由 schema 驱动（%s）：共 %d 个参数组、%d 个参数；改 JSON 即可增删字段。":
         "Parameters come from the schema (%s): %d groups, %d fields; "
         "edit the JSON to add or remove fields.",
@@ -189,10 +192,26 @@ def get_gui_language():
 
 
 def gui_tr(msgid):
-    """Translate a msgid for use in a GUI widget (ASCII-safe by default)."""
+    """Translate a msgid for use in a GUI widget (ASCII-safe by default).
+
+    A msgid without an English translation must never reach a widget: AFX
+    converts every label through the ANSI code page, and the Chinese msgid
+    would abort CAE with ``Failed to encode Unicode object to locale``.  The
+    missing translation degrades to its ASCII remainder (normally "...") and
+    the string stays visible in the validation report and prompt.
+    """
     if get_gui_language() == "en":
-        return _EN.get(msgid, msgid)
+        text = _EN.get(msgid)
+        if text is not None:
+            return text
+        return _ascii_remainder(msgid)
     return msgid
+
+
+def _ascii_remainder(text):
+    """Keep the ASCII parts of ``text`` so a widget never gets non-ASCII."""
+    cleaned = "".join(ch if ord(ch) < 128 else " " for ch in text or "")
+    return " ".join(cleaned.split()) or "..."
 
 
 def gui_trf(msgid, *args):

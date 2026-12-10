@@ -14,6 +14,11 @@ Nothing is written to disk and the kernel command is ``pass``.
 
 from abaqusGui import *
 
+try:  # FXTabBook is missing/NULL on some builds; FXSwitcher is enough.
+    from abaqusGui import FXSwitcher
+except ImportError:  # pragma: no cover - very old Abaqus
+    FXSwitcher = FXVerticalFrame
+
 import simspec_diag as diag
 import simspec_form_renderer as renderer_mod
 import simspec_i18n as i18n
@@ -55,15 +60,14 @@ class SimSpecDiagDialog(AFXDataDialog):
         diag.trace("diag dialog: notes ok")
 
         main = form.main
-        book = FXTabBook(self, LAYOUT_FILL_X | LAYOUT_FILL_Y)
-        diag.trace("diag dialog: tabbook ok")
+        book = FXSwitcher(self, LAYOUT_FILL_X | LAYOUT_FILL_Y)
+        diag.trace("diag dialog: switcher ok")
         for index in range(len(main.scenario_ids)):
             schema_id = main.scenario_ids[index]
-            diag.trace("diag dialog: tab %d %s" % (index, schema_id))
-            FXTabItem(book, "Tab %d" % (index + 1))
+            diag.trace("diag dialog: page %d %s" % (index, schema_id))
             page = FXVerticalFrame(book, LAYOUT_FILL_X | LAYOUT_FILL_Y)
             self._build_page(page, main, schema_id)
-            diag.trace("diag dialog: tab done %s" % schema_id)
+            diag.trace("diag dialog: page done %s" % schema_id)
 
         AFXNote(self, "All steps completed. OK to close.")
         diag.trace("diag dialog: done")

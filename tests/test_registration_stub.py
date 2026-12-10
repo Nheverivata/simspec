@@ -102,9 +102,9 @@ def main():
 
         check("first page is active", dialog.switcher.getCurrent() == 0,
               dialog.switcher.getCurrent())
-        check("tab book has one tab per scenario",
-              len(dialog.switcher.tabs) == len(_EXPECTED_SCHEMAS),
-              getattr(dialog.switcher, "tabs", None))
+        check("one page per scenario",
+              len(dialog.pages) == len(_EXPECTED_SCHEMAS),
+              sorted(dialog.pages))
 
         switched = form.set_scenario(3)
         check("scenario switch drives the page", switched == "compression_uniaxial",

@@ -3,6 +3,38 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.11.6] - 2026-12-10
+
+### Fixed
+
+- **Opening the main dialog aborted CAE** (same
+  `Failed to encode Unicode object to locale` family): the scenario note and
+  the "Scenario" label passed the Chinese msgids "场景决定字段集合…" and "场景"
+  through `gui_tr`, whose English translations were missing, so the ANSI
+  widget encoder killed the GUI while `AFXDataDialog` was being built.  Both
+  translations are added.
+- `gui_tr` no longer falls back to the Chinese msgid when a translation is
+  missing: it degrades to the ASCII remainder (normally `...`), so one
+  forgotten string can never abort CAE again.
+- `FXTabBook` returns NULL in a plug-in dialog on this build
+  (`SystemError: ... returned NULL without setting an exception`); the
+  scenario pages now live in an `FXSwitcher`, which the same probe builds and
+  switches reliably.  The diagnostic dialog uses it too.
+
+### Tests
+
+- `test_gui_strings` now scans every module for `gui_tr`/`gui_trf` call sites
+  (not just three dialog modules) and asserts each msgid has an ASCII English
+  translation, plus that a missing translation degrades to ASCII.
+- Automated GUI probe: the real `SimSpecForm` dialog is built, shown and all
+  five scenario pages are switched inside a live CAE GUI process.
+
+### Tooling
+
+- `install.ps1` stages the copy outside the plug-in search path, verifies it,
+  then swaps it in; backup names get a numeric suffix on collision.  A failed
+  reinstall can no longer leave the plug-in directory missing.
+
 ## [0.11.5] - 2026-12-10
 
 ### Fixed
