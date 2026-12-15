@@ -72,8 +72,10 @@ def display_summary(result, lang="zh"):
 
 def _where(kind, entry, name):
     """Short ASCII hint telling the user which menu entry opens this item."""
-    if kind == "scenarios" and entry.get("executable"):
-        return "New simulation spec..."
+    if kind == "scenarios":
+        if entry.get("executable"):
+            return "New simulation spec: %s" % (name or entry.get("id", ""))
+        return "Scenario catalog (checklist only)"
     if kind == "models" and entry.get("tier") in ("L2", "L3"):
         return "Scaffold: %s" % (name or entry.get("id", ""))
     return "New simulation spec..."

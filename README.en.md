@@ -4,7 +4,7 @@
 > specification**, then into a complete Abaqus model — without letting a language model
 > invent parameters.
 
-Status: **M6 done (v0.12.0)** — five executable L1 scenarios (tension,
+Status: **M6 done (v0.12.1)** — five executable L1 scenarios (tension,
 strip tension, compression, block compression, three-point bending) across two material
 families, switched from one scenario dropdown in a single dialog, verified end-to-end
 inside Abaqus/CAE 2024. Seven L2/L3 scenarios are catalogued as spec + checklist only
@@ -52,7 +52,8 @@ An existing installation is backed up to `simspec.bak-<timestamp>` first; remove
 
 ## Quick start
 
-1. **Plug-ins → SimSpec → New simulation spec...**
+1. **Plug-ins → SimSpec → New simulation spec: <scenario>** (one entry per
+   executable scenario).
 2. Fill in the form (specimen / material / mesh / step / boundary / output / job).
 3. Tick *Build CAE model and write the input deck*, then **OK**.
 4. Open `%USERPROFILE%\.simspec\out\<job-name>\report.md`.

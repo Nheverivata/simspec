@@ -1,9 +1,10 @@
-"""Main dialog: scenario dropdown + one schema-driven page per scenario.
+"""Main dialog: one schema-driven page per scenario, showing the active one.
 
 Nothing in this module knows about specific sections or fields: every page is
 derived from a schema by ``FormRenderer``, so adding a field to the JSON is
 enough for it to appear here.  Adding an executable scenario to the catalog is
-enough for a new page and a new dropdown entry.
+enough for a new page and a new scenario menu entry (see ``simspec_plugin``).
+The active page follows the menu entry that opened the form.
 
 GUI text is deliberately kept ASCII when the Windows locale cannot encode
 Chinese: Abaqus converts widget strings through the ANSI code page and a
@@ -44,12 +45,8 @@ class SimSpecDialog(AFXDataDialog):
         _trace("dialog base ok")
 
         AFXNote(self, i18n.gui_tr(
-            "场景决定字段集合：每个场景由一份 JSON schema 生成，下拉切换即可换页。"))
+            "每个场景由一份 JSON schema 生成；从 Plug-ins → SimSpec 的对应条目进入。"))
         _trace("note 1 ok")
-
-        row = FXHorizontalFrame(self, LAYOUT_FILL_X, 0, 0, 0, 0, 0, 0, 0, 0)
-        FXLabel(row, i18n.gui_tr("场景"))
-        _trace("label ok")
 
         self.scenario_note = AFXNote(self, "")
         _trace("scenario note ok")

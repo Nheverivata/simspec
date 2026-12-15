@@ -82,10 +82,18 @@ def main():
 
     found = simspec_search.search("compression", "scenarios")
     check("scenario summary/name search", len(found) >= 3, ids(found))
-    check("executable scenario points at the main dialog",
-          all(item["kind"] == "scenarios" for item in found)
-          and all(item["where"] == "New simulation spec..." for item in found),
-          [item["where"] for item in found])
+    executable = [item for item in found if item["executable"]]
+    catalog_only = [item for item in found if not item["executable"]]
+    check("executable scenario points at its own menu entry",
+          bool(executable) and all(
+              item["where"] == "New simulation spec: %s" % item["name_en"]
+              for item in executable),
+          [item["where"] for item in executable])
+    check("non-executable scenario is labelled catalog-only",
+          bool(catalog_only) and all(
+              item["where"] == "Scenario catalog (checklist only)"
+              for item in catalog_only),
+          [item["where"] for item in catalog_only])
 
     found = simspec_search.search("definitely-not-there", "all")
     check("no hit returns an empty list", found == [], found)

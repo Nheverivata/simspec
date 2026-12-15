@@ -77,8 +77,9 @@ _EN = {
         "page and non-ASCII text aborts CAE. The language above controls spec, "
         "prompt and report content only.",
     "场景": "Scenario",
-    "场景决定字段集合：每个场景由一份 JSON schema 生成，下拉切换即可换页。":
-        "Each scenario has its own JSON schema; the drop-down switches pages.",
+    "每个场景由一份 JSON schema 生成；从 Plug-ins → SimSpec 的对应条目进入。":
+        "Each scenario is generated from one JSON schema; open its own entry "
+        "under Plug-ins > SimSpec.",
     "参数由 schema 驱动（%s）：共 %d 个参数组、%d 个参数；改 JSON 即可增删字段。":
         "Parameters come from the schema (%s): %d groups, %d fields; "
         "edit the JSON to add or remove fields.",

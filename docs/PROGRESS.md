@@ -3,7 +3,22 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-15 16:40）
+## 当前状态（2026-12-15 16:55）
+
+阶段：**v0.12.1：0.12.0 自查修正完成，待提交/推送**。
+
+- 自查修正（v0.12.1）：
+  - 主对话框删除残留的死“场景”标签行与“下拉切换”文案；说明改为“从对应菜单条目进入”；
+    docstring 与单页切换行为一致。
+  - 移除 `simspec_gui_form` 中死代码 `_scenario_label` / `_scenario_note`。
+  - 检索 `_where` 提示对齐真实菜单：可执行场景 `New simulation spec: <name>`，
+    非可执行场景 `Scenario catalog (checklist only)`，L2/L3 模型 `Scaffold: <name>`。
+  - 文档同步：README/README.en/ARCH/ROADMAP/使用手册/RELEASE_NOTES；版本 0.12.1；
+    删除未跟踪临时文件 `trace_view.txt`。
+  - 全量 17 个测试文件 + smoke 全部通过（含 test_search / test_search_gui /
+    test_registration_stub / test_gui_strings / test_installed_copy）。
+
+## 历史状态（2026-12-15 16:40）
 
 阶段：**v0.12.0：菜单折叠 + catalog 检索完成并已真机探针验证**。
 

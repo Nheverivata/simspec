@@ -1,7 +1,7 @@
-# v0.12.0 — 菜单折叠到 SimSpec 子菜单 + catalog 检索
+# v0.12.1 — 菜单折叠 + catalog 检索（自查版）
 
 这一版把 `Plug-ins` 下原先散落的 11 个 SimSpec 条目收进唯一的 **SimSpec** 子菜单，
-并新增场景/材料/模型的检索对话框。
+并新增场景/材料/模型的检索对话框；并修正 0.12.0 文档/界面里残留的“下拉切换”表述。
 
 ## 变更
 
@@ -27,8 +27,16 @@
   系统区域设置为中文；spec / prompt / 报告的内容语言不受影响（设置里可切换）。
 - 2021–2023 版本兼容按计划暂缓。
 
+## 自查修正
+
+- 主对话框去掉无效的“场景”标签行，说明文字改为“从对应菜单条目进入”；
+- 检索结果的“入口”列改为真实菜单名：可执行场景 `New simulation spec: <name>`，
+  非可执行场景 `Scenario catalog (checklist only)`；
+- 删除 `simspec_gui_form` 中不再使用的两个辅助函数；
+- README / 架构图 / ROADMAP / 使用手册版本与菜单描述同步。
+
 ## 安装
 
-1. 解压 `simspec-0.12.0.zip`；
+1. 解压 `simspec-0.12.1.zip`；
 2. `powershell -ExecutionPolicy Bypass -File .\tools\install.ps1`；
 3. 重启 Abaqus/CAE，`Plug-ins → SimSpec`。

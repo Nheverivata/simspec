@@ -1,10 +1,10 @@
 """AFX form for the SimSpec plug-in.
 
 One form owns every executable scenario from the catalog: the dialog shows a
-scenario dropdown and one switcher page per scenario, and the form keeps one
-schema, one spec and one keyword set per page.  On OK the dialog writes the
-active page's ``spec.json`` and the form returns the kernel command that
-generates the reviewable package next to it.
+switcher page per scenario and the form keeps one schema, one spec and one
+keyword set per page.  The menu entry that opens the form selects the active
+page.  On OK the dialog writes the active page's ``spec.json`` and the form
+returns the kernel command that generates the reviewable package next to it.
 
 Keywords are created once, at form construction: AFX keywords belong to an
 ``AFXGuiCommand`` and asking the C++ side for a new keyword while a dialog is
@@ -61,20 +61,6 @@ def scenario_entries():
             seen.add(entry["schema"])
             unique.append(entry)
     return unique
-
-
-def _scenario_label(entry):
-    """Dropdown labels are widget text and therefore stay ASCII."""
-    name = (entry.get("name") or {}).get("en") or entry.get("id") or "scenario"
-    return name.encode("ascii", "replace").decode("ascii")
-
-
-def _scenario_note(entry):
-    summary = (entry.get("summary") or {}).get("en") or ""
-    note = "Scenario: %s" % _scenario_label(entry)
-    if summary:
-        note += " - " + summary.encode("ascii", "replace").decode("ascii")
-    return note
 
 
 class SimSpecForm(AFXForm):

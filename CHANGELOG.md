@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.12.1] - 2026-12-15
+
+### Fixed
+
+- Main dialog no longer claims a non-existent scenario drop-down: the dead
+  "Scenario" label row is removed and the note explains that each scenario is
+  opened from its menu entry.  The dialog DOCstring matches the actual
+  single-active-page behaviour.
+- Catalog search `where` hints now match the real menu: an executable scenario
+  says `New simulation spec: <name>`, a non-executable scenario says
+  `Scenario catalog (checklist only)`, and L2/L3 models keep `Scaffold: <name>`.
+- Removed unused helpers `_scenario_label` / `_scenario_note` from
+  `simspec_gui_form`.
+- Documentation alignment after the 0.12.0 menu refactor (README quick starts,
+  architecture diagram, roadmap note about the removed drop-down, release
+  notes, user manual version).
+
 ## [0.12.0] - 2026-12-15
 
 ### Added
