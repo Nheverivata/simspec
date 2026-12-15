@@ -115,4 +115,10 @@
 - [x] prompt / catalog（12 场景）/ examples（5 份，geometry/*.step）/ 文档 / 测试全面适配
 - [x] 验证：noGUI 现有部件建模（run_cae_build 四用例通过）、existing+auto 三场景、GUI 脚本 STEP 导入
 - [x] `tools/build_spec_gui.py`（GUI 脚本会话构建入口，支持 file 几何）
-- [x] 版本 0.13.0、CHANGELOG、RELEASE_NOTES、安装打包（待提交推送）
+- [x] 版本 0.13.0、CHANGELOG、RELEASE_NOTES、安装打包，已推送并发布 GitHub Release v0.13.0
+
+## 自查修复（2026-12-16，v0.13.1）
+
+- [x] 生成物一致性：补 `tensile_strip.json` / `compression_block.json` 的 `material.d1`
+- [x] 文档纠错：report.json、能力表真实覆盖、界面语言说明、使用手册命令/路径
+- [x] 发布包补全完整 docs 与 tools 下安装脚本；清理过时脚本与运行时残留

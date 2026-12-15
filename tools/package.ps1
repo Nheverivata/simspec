@@ -7,10 +7,11 @@
 
     simspec-<version>\
       abaqus_plugins\simspec\...   the plug-in itself
-      install.ps1 / uninstall.ps1  one-click install for end users
-      README.md / CHANGELOG.md
-      docs\                        manual and compatibility matrix
-      examples\                    ready-to-use specs
+      install.ps1 / uninstall.ps1 / set_data_root.ps1   (also under tools\)
+      README.md / README.zh-CN.md / CHANGELOG.md / LICENSE / NOTICE
+      docs\                        full documentation set
+      examples\                    ready-to-use specs + sample STEP files
+      tools\                       install scripts + build_spec_gui.py
 
   The staging directory is removed afterwards; only the zip remains.
 
@@ -61,6 +62,9 @@ Copy-Item -LiteralPath (Join-Path $root 'tools\set_data_root.ps1') -Destination 
 $stageTools = Join-Path $stage 'tools'
 New-Item -ItemType Directory -Force -Path $stageTools | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'tools\build_spec_gui.py') -Destination $stageTools -Force
+Copy-Item -LiteralPath (Join-Path $root 'tools\install.ps1')       -Destination $stageTools -Force
+Copy-Item -LiteralPath (Join-Path $root 'tools\uninstall.ps1')     -Destination $stageTools -Force
+Copy-Item -LiteralPath (Join-Path $root 'tools\set_data_root.ps1') -Destination $stageTools -Force
 
 # 3) documents and examples
 foreach ($name in @('README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE')) {
@@ -69,16 +73,10 @@ foreach ($name in @('README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'LICENSE', '
 }
 $docsDest = Join-Path $stage 'docs'
 New-Item -ItemType Directory -Force -Path $docsDest | Out-Null
-# Chinese-named documents (manual, marketplace copy) start with a non-ASCII
-# character; COMPAT.md is ASCII and is listed explicitly.  Avoid embedding
-# Chinese literals here: Windows PowerShell 5.1 reads BOM-less .ps1 as ANSI.
-$docFiles = @(Get-ChildItem (Join-Path $root 'docs') -Filter '*.md' |
-    Where-Object { $_.Name -notmatch '^[A-Za-z]' })
-$compat = Join-Path $root 'docs\COMPAT.md'
-if (Test-Path $compat) { $docFiles += Get-Item $compat }
-$docFiles | ForEach-Object {
-    Copy-Item -LiteralPath $_.FullName -Destination $docsDest -Force
-}
+# Ship the whole docs tree so README links (ARCH, PROGRESS, ...) resolve inside
+# the release archive.  Avoid Chinese literals here: Windows PowerShell 5.1
+# reads BOM-less .ps1 as ANSI.
+Copy-Item -Path (Join-Path $root 'docs\*') -Destination $docsDest -Recurse -Force
 $examplesDest = Join-Path $stage 'examples'
 New-Item -ItemType Directory -Force -Path $examplesDest | Out-Null
 Copy-Item -Path (Join-Path $root 'examples\*.json') -Destination $examplesDest -Force
@@ -90,4 +88,4 @@ Compress-Archive -Path (Join-Path $stageRoot 'simspec-*') -DestinationPath $zip
 Remove-Item -LiteralPath $stageRoot -Recurse -Force
 
 Write-Host "Built: $zip"
-Write-Host ("Entries: {0}" -f ((Get-ChildItem -Path (Split-Path $zip) -Filter 'simspec-*.zip').Name))
+Write-Host ("Size: {0} bytes" -f (Get-Item -LiteralPath $zip).Length)

@@ -4,7 +4,7 @@
 > specification**, then into a complete Abaqus model — without letting a language model
 > invent parameters.
 
-Status: **v0.13.0** — five executable L1 scenarios (tension,
+Status: **v0.13.1** — five executable L1 scenarios (tension,
 strip tension, compression, block compression, three-point bending) across two material
 families, each opened from its own entry under **Plug-ins → SimSpec**, verified
 end-to-end inside Abaqus/CAE 2024. Seven L2/L3 scenarios are catalogued as spec +
@@ -31,7 +31,7 @@ Same spec in, same model out.
 
 ```
 GUI (AFX form, schema-driven)          plain Python, no CAE needed
-   │  spec.json / prompt.md / plan.md / report.md
+   │  spec.json / prompt.md / plan.md / report.json
    ▼
 simspec_model.build_plan(spec, schema) → ModelPlan (op list, approximations)
    │
@@ -64,7 +64,7 @@ An existing installation is backed up to `simspec.bak-<timestamp>` first; remove
    the open model) or *external geometry file*; for named regions enter the names of
    sets/faces you prepared, or use automatic bounding-box selection.
 3. Tick *Build CAE model and write the input deck*, then **OK**.
-4. Open `%USERPROFILE%\.simspec\out\<job-name>\report.md`.
+4. Open `%USERPROFILE%\.simspec\out\<job-name>\report.json`.
 5. Need to find a scenario, material or model? **Plug-ins → SimSpec → Search...**
    accepts keywords (AND across id, names, aliases, summaries, parameters) with a
    scope filter.  Every plug-in entry now lives under the single **SimSpec**
@@ -79,16 +79,16 @@ external geometry file requires CAE GUI (a `noGUI` session cannot call
 
 ## Capability tiers
 
-| Tier | Meaning | Examples |
+| Tier | Meaning | In this release |
 |---|---|---|
-| L1 | generated and regression-tested | isotropic/kinematic hardening, Johnson-Cook, hyperelasticity, Prony, DP/MC, Cam-clay, CDP, crushable foam, Hyperfoam, SMA, piezoelectric, Hashin/Tsai-Wu, thermo-mechanical |
-| L2 | generated, key items need human confirmation | VCCT, cohesive delamination, progressive damage, Mullins/hysteresis, coupled heating, additive paths |
-| L3 | spec + checklist + placeholder input only | UMAT / VUMAT / UMATHT / VUMATHT / UEL / USDFLD (need a Fortran compiler) |
+| L1 | generated and regression-tested | 5 executable scenarios (tension, strip tension, compression, block compression, three-point bending) with `linear_elastic`, `isotropic_plastic` and `hyperelastic_mooney`; geometry from an existing model part or an external file |
+| L2 | catalogued with parameter contract + checklist only | Ogden and Yeoh hyperelasticity (`catalog/models/`) |
+| L3 | spec + checklist + placeholder input only | CDP, Hashin damage and UMAT (`catalog/models/`); UMAT ships a Fortran stub |
 
-Today the working set is deliberately small: single-step static tension/compression/
-bending (incl. strip and block geometry variants) with `linear_elastic`,
-`isotropic_plastic` and `hyperelastic_mooney`. Everything else is catalogued and
-**refuses to build** instead of silently degrading.
+The scenario catalog holds 12 recipes: 5 L1 executable scenarios and 7 L2/L3
+recipes that produce spec + checklist only. Everything catalogued beyond the
+three implemented material models is **refused at build time** instead of
+silently degrading.
 
 ## Material scaffolds (L2/L3)
 

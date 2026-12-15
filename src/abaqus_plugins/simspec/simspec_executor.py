@@ -106,7 +106,7 @@ def execute_plan(plan, base_dir=None):
 
 
 def write_inp(model_name, job_name, wait=False):
-    """Write the input deck for ``job_name`` and return its path."""
+    """Write the input deck for ``job_name`` and return the job name."""
     job = mdb.jobs[job_name]
     job.writeInput(consistencyChecking=OFF)
     if wait:

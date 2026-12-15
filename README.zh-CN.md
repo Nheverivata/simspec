@@ -1,6 +1,6 @@
 # SimSpec — Abaqus Simulation Spec Assistant
 
-> Status: **v0.13.0**。插件可在 Abaqus/CAE 2024 里加载，全部入口收在 **Plug-ins → SimSpec** 子菜单里：填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态；**搜索…** 可按关键词检索场景、材料与模型。
+> Status: **v0.13.1**。插件可在 Abaqus/CAE 2024 里加载，全部入口收在 **Plug-ins → SimSpec** 子菜单里：填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态；**搜索…** 可按关键词检索场景、材料与模型。
 > 场景目录（`catalog/scenarios/`）收录 12 类实验场景：5 个 L1 可自动建模（单轴拉伸、条状拉伸、单轴压缩、块体压缩、三点弯曲），7 个 L2/L3 只生成规格与检查清单。新增 L1 场景 = 一份 schema + 一个建模分派。
 > **几何来源**：插件不再生成试样几何，每个可执行场景都使用「Abaqus 当前模型中已有的部件」或「外部几何文件（STEP/IGES/SAT/Parasolid 等）」；边界/载荷区域可用已命名集合，或按部件包围盒自动选择（会记为近似项）。
 > 完整用户手册见 [`docs/使用手册.md`](docs/使用手册.md)；本文件为中文参考版，GitHub 主 README（英文）见 [`README.md`](README.md)。
@@ -14,16 +14,19 @@ letting the language model invent parameters.
 1. **先规格、后建模**：任何建模动作之前，先产出一份 JSON 规格（`spec`），它才是唯一权威。
 2. **可复现**：同样的输入必然得到同样的模型；不用 LLM 自由文本/自由代码直接进 kernel。
 3. **防歧义**：受控词表 + 单位强制 + 缺参拒绝 + 量级校验 + 自由文本隔离 + 歧义词 lint。
-4. **双语**：界面默认中文，可在设置里切英文；代码、日志、注释用英文。
+4. **双语**：内容（spec/prompt/report）默认中文，可在设置里切英文；Abaqus 界面文字固定英文（Abaqus 使用系统 ANSI 代码页，非 ASCII 控件文本会使 CAE 退出）；代码、日志、注释用英文。
 5. **数据驱动**：新增分析类型/材料模型是新增 catalog 数据，而不是改核心代码。
 
 ## 能力分级（Capability tiers）
 
 | 级别 | 含义 | 例子 |
 |---|---|---|
-| L1 | 可自动生成、可回归验证 | 各向同性/随动硬化、Johnson-Cook、8 种超弹性、Prony、DP/MC、Cam-clay、CDP、可压碎泡沫、Hyperfoam、SMA、压电、Hashin/Tsai-Wu、热-力/热-电/孔压-应力 |
-| L2 | 可生成，但需人工确认关键项 | VCCT、内聚力分层、渐进损伤、Mullins/滞后、生热耦合、增材路径、声-结构 |
-| L3 | 只生成规格 + 检查清单 + 占位输入 | UMAT/VUMAT/UMATHT/VUMATHT/UEL/USDFLD（需 Fortran 子程序，Abaqus 分析运行需要编译器） |
+| L1 | 可自动生成、可回归验证 | 5 个可执行场景（单轴拉伸、条状拉伸、单轴压缩、块体压缩、三点弯曲）× 3 种材料模型（线弹性、各向同性硬化塑性、Mooney-Rivlin 超弹）；几何来自已有部件或外部文件 |
+| L2 | 目录级：参数契约 + 检查清单 | Ogden、Yeoh 超弹性（`catalog/models/`） |
+| L3 | 规格 + 检查清单 + 占位输入 | CDP、Hashin 损伤、UMAT（附 Fortran 骨架，需编译器） |
+
+场景目录收录 12 类：5 个 L1 可执行场景 + 7 个 L2/L3 仅规格与检查清单的场景。
+除上述 3 种材料模型外的模型都会在构建时被**明确拒绝**，不会静默降级。
 
 ## 材料模型脚手架（L2/L3）
 
@@ -40,7 +43,7 @@ letting the language model invent parameters.
 1. 安装插件（见下），启动 `abq2024.bat`。
 2. **Plug-ins → SimSpec → New simulation spec: <场景>**（5 个可执行场景各一条），填参数：在「几何与区域」里选择已有模型部件或外部几何文件，并指定命名集合或自动区域。
 3. 勾选"生成 CAE 模型并写出 inp"，点 **OK**。
-4. 打开 `%USERPROFILE%\.simspec\out\<作业名>\report.md` 看结果；`spec.json` 即唯一权威输入。
+4. 打开 `%USERPROFILE%\.simspec\out\<作业名>\report.json` 看结果；`spec.json` 即唯一权威输入。
 5. 求解中或求解后，用 **Plug-ins → SimSpec → 查看作业状态…** 看状态与增量进度（只读，不阻塞求解）。
 6. 需要找某个场景、材料或模型时，用 **Plug-ins → SimSpec → 搜索…**（关键词可组合，范围可选全部/场景/材料/模型）。
 

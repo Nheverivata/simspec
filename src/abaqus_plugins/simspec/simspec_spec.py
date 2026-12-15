@@ -8,7 +8,7 @@ section::
       "analysisType": "tensile_uniaxial",
       "unitSystem": "mm-N-MPa",
       "meta": {"title": "...", "confidence": "L1", "notes": []},
-      "specimen": {...},
+      "geometry": {...},
       "material": {...}
     }
 

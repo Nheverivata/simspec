@@ -1,3 +1,34 @@
+# v0.13.1 — 自查修复（文档 / 打包 / 生成物一致性）
+
+无功能改动，修复 v0.13.0 发布后自查发现的问题。
+
+## 修复
+
+- 补齐生成漂移：`generated/schemas/tensile_strip.json` 与 `compression_block.json` 补上
+  `material.d1` 字段（与另外三个 L1 schema 一致）。
+- 文档统一 `report.json` 文件名；README / README.zh-CN 能力分级表改为当前真实覆盖
+  （5 个 L1 场景 + 3 种材料模型；L2/L3 仅目录/脚手架）；中文 README 修正「界面默认中文」
+  的错误描述（界面固定英文，仅 spec/prompt/report 内容语言可切）。
+- 使用手册更正：五个场景、`catalog/models/*.json` 扩展路径、`dump_specs.py` 用法、
+  GUI 作业目录下 `geometryFile` 相对路径说明、规格复用命令行。
+- 发布包包含完整 `docs/`，并在 `tools\` 下同时提供 install/uninstall/set_data_root
+  脚本（与根目录副本一致），两种文档调用方式都能用。
+- 移除过时脚本 `tools/patch_schema_d1.py`、`tools/make_release_payload.py`；
+  `.gitignore` 忽略 `tmp_release.json`；清理过期 docstring。
+
+## 验证
+
+- 纯 Python 测试 16 个文件 + `smoke_test.py` 全绿；重装后 `test_installed_copy.py` 7/7；
+  `dist\simspec-0.13.1.zip` 布局核对通过（完整 docs、tools 下脚本、示例与几何文件）。
+
+## 安装
+
+1. 解压 `simspec-0.13.1.zip`；
+2. `powershell -ExecutionPolicy Bypass -File .\install.ps1`（或 `.\tools\install.ps1`）；
+3. 重启 Abaqus/CAE，`Plug-ins → SimSpec`。
+
+---
+
 # v0.13.0 — 几何来源重构：外部几何 / 已有模型部件
 
 这一版把所有可执行 L1 场景从「插件生成试样几何」改为「使用已有模型部件或外部几何文件」，

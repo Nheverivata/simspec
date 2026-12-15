@@ -3,6 +3,35 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.13.1] - 2026-12-16
+
+### Fixed
+
+- Regenerated L1 schemas: `tensile_strip.json` and `compression_block.json` were missing
+  the `material.d1` field that the other three schemas already had; both now match the
+  generator output.
+- Documentation correctness: `report.md` references corrected to `report.json`
+  (READMEs, user manual, marketplace copy); capability-tier tables in both READMEs now
+  describe the actual coverage (5 executable L1 scenarios and 3 material models; L2/L3
+  are catalogue/scaffold only) instead of aspirational model lists; the Chinese README
+  no longer claims that the GUI language can be switched (GUI text is fixed English;
+  spec/prompt/report content language is switchable).
+- User manual: five scenarios (not three), `catalog/models/*.json` extension path,
+  corrected CLI examples (`dump_specs.py` only writes test specs; run the kernel command
+  for four-artefact output), GUI job-folder note for relative `geometryFile` paths, and
+  the spec-reuse FAQ now shows the real command.
+- Release package now ships the complete `docs/` tree (README links to ARCH/PROGRESS
+  resolve) and mirrors `install.ps1` / `uninstall.ps1` / `set_data_root.ps1` under
+  `tools\` as well as the package root, matching both documented invocations.
+- Removed obsolete helper scripts `tools/patch_schema_d1.py` and
+  `tools/make_release_payload.py`; `.gitignore` now ignores `tmp_release.json`; cleaned
+  stale docstrings in `simspec_spec.py` and `simspec_executor.py`.
+
+### Verified
+
+- All 16 pure-Python test files and `tests/smoke_test.py` pass; installed-copy test
+  passes after reinstalling 0.13.1; release zip verified.
+
 ## [0.13.0] - 2026-12-16
 
 ### Changed

@@ -3,7 +3,20 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-16 02:35）
+## 当前状态（2026-12-16 04:05）
+
+阶段：**v0.13.1 自查修复完成**（用户 2026-12-16 要求「自查一下目前所有的内容确保没有问题」）。
+
+- 自查发现并修复：
+  - 生成漂移：`tools/build_schemas.py` 重生成后 `tensile_strip.json`、`compression_block.json` 补上 `material.d1`。
+  - 文档：`report.md` → `report.json`（README.md / README.zh-CN.md / 使用手册 / 市场文案）；README/中文 README 能力表改为实际 5 场景 × 3 材料模型、L2/L3 仅目录/脚手架；中文 README「界面可切中文」更正为「界面固定英文，内容语言可切」；使用手册五场景、扩展路径 `catalog/models/*.json`、`dump_specs.py` 与内核命令用法、GUI 作业目录相对路径说明。
+  - 打包：`tools/package.ps1` 现复制完整 `docs/`，并在 `tools/` 下同时放 install/uninstall/set_data_root；发布包可同时满足 `.\install.ps1` 与 `.\tools\install.ps1` 两种文档写法。
+  - 清理：删除 `tools/patch_schema_d1.py`、`tools/make_release_payload.py`；`.gitignore` 加 `tmp_release.json`；清理仓库根 21 个 CAE 运行时残留；修正 `simspec_spec.py`/`simspec_executor.py` docstring；`simspec_meta.VERSION=0.13.1`。
+- 验证：纯 Python 16 个测试文件 + `smoke_test.py` 全绿（spec 34/34、prompt 25/25、output 14/14、search/scaffold/…）；已重装 0.13.1 并跑 `test_installed_copy.py` 7/7；`dist\simspec-0.13.1.zip` 布局核对。
+- 文档/版本：CHANGELOG 0.13.1、RELEASE_NOTES 0.13.1、使用手册 v0.13.1、ROADMAP 追加。
+- 下一步：提交并推送；视网络发布 GitHub Release v0.13.1；向用户汇报自查结论。
+
+## 历史状态（2026-12-16 02:35）
 
 阶段：**v0.13.0 几何来源重构完成（全部 L1 场景改用外部几何/已有部件）**。
 
