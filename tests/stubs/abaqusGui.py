@@ -261,15 +261,34 @@ class FXCheckButton(_Widget):
         return self._checked
 
 
+class FXButton(_Widget):
+    def __init__(self, parent=None, text="", target=None, selector=0, *args, **kwargs):
+        _Widget.__init__(self, parent)
+        self.text = text
+        self.target = target
+        self.selector = selector
+
+
 class AFXDataDialog(object):
     OK = 0x01
     CANCEL = 0x02
     APPLY = 0x04
+    DISMISS = 0x08
+    ID_LAST = 100
 
     def __init__(self, form, title, flags=0):
         self.form = form
         self.title = title
         self.flags = flags
+        self.action_buttons = []
+
+    def appendActionButton(self, *args):
+        text = args[0] if args and isinstance(args[0], str) else ""
+        target = args[1] if len(args) > 1 else None
+        selector = args[2] if len(args) > 2 else 0
+        button = FXButton(self, text, target, selector)
+        self.action_buttons.append(button)
+        return button
 
 
 class AFXForm(object):

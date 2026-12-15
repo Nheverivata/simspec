@@ -3,7 +3,23 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-10 20:50）
+## 当前状态（2026-12-15 16:40）
+
+阶段：**v0.12.0：菜单折叠 + catalog 检索完成并已真机探针验证**。
+
+- 所有入口收进 `Plug-ins → SimSpec → …`（`simspec_plugin._MENU_PREFIX = "SimSpec|"`），
+  包括主对话框、搜索、设置、作业状态、诊断与 5 个材料脚手架。
+- 新增 `simspec_search.py`（纯 Python 检索：场景 12 / 材料 2 / 模型 7，关键词 AND，
+  范围过滤，按精确度排序并给出菜单入口提示）与 `simspec_gui_search.py`（搜索对话框：
+  关键词输入、范围选择、六列表格、匹配计数）。
+- 测试：`tests/test_search.py`、`tests/test_search_gui.py`；
+  `test_gui_strings.py` 扫描新增模块并通过；
+  `test_registration_stub.py` 更新为 15 个菜单项（5 个可执行场景各一条 + 检索 + 设置 +
+  状态 + 2 个诊断 + 5 个脚手架）且全部 `SimSpec|` 前缀。
+- 真机 GUI 探针 `tools/gui_probe/probegui6_plugin.py`：搜索表单构造 → 对话框显示 →
+  `ogden` 匹配 1 条 → 搜索处理函数执行 → 进程存活（`ALL OK`）。
+
+## 历史状态（2026-12-10 20:50）
 
 阶段：**M6 四项完成；主对话框崩溃已修复并用自动化 GUI 探针闭环**。
 

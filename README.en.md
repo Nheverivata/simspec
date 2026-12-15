@@ -4,7 +4,7 @@
 > specification**, then into a complete Abaqus model — without letting a language model
 > invent parameters.
 
-Status: **M5 done, M6 in progress (v0.10.0)** — five executable L1 scenarios (tension,
+Status: **M6 done (v0.12.0)** — five executable L1 scenarios (tension,
 strip tension, compression, block compression, three-point bending) across two material
 families, switched from one scenario dropdown in a single dialog, verified end-to-end
 inside Abaqus/CAE 2024. Seven L2/L3 scenarios are catalogued as spec + checklist only
@@ -56,6 +56,10 @@ An existing installation is backed up to `simspec.bak-<timestamp>` first; remove
 2. Fill in the form (specimen / material / mesh / step / boundary / output / job).
 3. Tick *Build CAE model and write the input deck*, then **OK**.
 4. Open `%USERPROFILE%\.simspec\out\<job-name>\report.md`.
+5. Need to find a scenario, material or model? **Plug-ins → SimSpec → Search...**
+   accepts keywords (AND across id, names, aliases, summaries, parameters) with a
+   scope filter.  Every plug-in entry now lives under the single **SimSpec**
+   submenu.
 
 Five ready-to-use specs live in `examples/`: PLA/TPU × tension/compression, plus a
 three-point bending case.
@@ -77,7 +81,7 @@ bending (incl. strip and block geometry variants) with `linear_elastic`,
 
 Higher-order hyperelasticity, damage (Hashin/CDP) and UMAT demand calibrated
 parameters and a formal review, so the plug-in **never builds them**. Instead each
-model gets its own entry under `Plug-ins -> SimSpec - Scaffold: <model>`
+model gets its own entry under `Plug-ins -> SimSpec -> Scaffold: <model>`
 (currently Ogden, Yeoh, Hashin, CDP, UMAT):
 
 - the dialog shows the tier, how many parameters are required and how many

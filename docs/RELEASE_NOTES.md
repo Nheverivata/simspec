@@ -1,39 +1,34 @@
-# v0.11.6 — 主对话框崩溃已修复（并自动化验证）
+# v0.12.0 — 菜单折叠到 SimSpec 子菜单 + catalog 检索
 
-这一版修掉 **0.10.0 起“点开 SimSpec 主入口，GUI 进程直接消失”** 的问题；它和 0.11.5 的启动崩溃是同一类：**未翻译的中文 msgid 被送进 AFX 控件，ANSI 代码页转换失败，GUI 进程退出**。
+这一版把 `Plug-ins` 下原先散落的 11 个 SimSpec 条目收进唯一的 **SimSpec** 子菜单，
+并新增场景/材料/模型的检索对话框。
 
-## 根因
+## 变更
 
-`simspec_gui_dialog.py` 在构建主对话框时，把两条中文 msgid 交给 `gui_tr`：
-
-- “场景决定字段集合：每个场景由一份 JSON schema 生成，下拉切换即可换页。”
-- “场景”
-
-二者的英文翻译缺失，`gui_tr` 回退成中文，`AFXNote` / `FXLabel` 在 ANSI 转换时终止 GUI。崩溃发生在对话框构建阶段，所以用户看到的是“点一下就没了”，控制台只留下 `ABQcaeG ... unhandled exception` + `ipc_CONNECTION_BROKEN`。
-
-另外，本机插槽对话框里 `FXTabBook` 的原生构造返回 NULL（`SystemError: ... returned NULL`），场景页因此改用 `FXSwitcher`。
-
-## 修复
-
-- 补齐上述两条翻译；
-- `gui_tr` 缺翻译时**不再返回中文**，而是降级为 ASCII 余量（一般 `...`）——任何一条漏翻的字符串都不可能再带走 CAE；
-- 主对话框与诊断对话框改用 `FXSwitcher`；
-- `test_gui_strings` 改为扫描**所有模块**的 `gui_tr`/`gui_trf` 调用点，断言每条 msgid 都有 ASCII 英文翻译；
-- `install.ps1` 改为“暂存目录 → 校验 → 备份 → 替换”，备份名冲突自动加序号；修复“同一秒内连续安装导致插件目录消失”。
+- **单一子菜单**：所有入口注册为 `SimSpec|<label>`，在 Abaqus 里折叠为
+  `Plug-ins → SimSpec → …`：新建仿真规格、搜索、设置、作业状态、诊断与 5 个材料脚手架。
+- **按场景直达**：5 个可执行 L1 场景各有入口
+  `New simulation spec: <scenario>`；主对话框默认场景改为 `tensile_uniaxial`。
+- **检索**：`Plug-ins → SimSpec → 搜索…` 打开搜索对话框，范围可选全部/场景/材料/模型，
+  关键词按 AND 匹配编号、中英文名、别名、摘要与参数，结果表六列显示
+  （类别/编号/名称/层级/对应菜单入口/摘要）并显示匹配数。
+  检索本身是纯 Python 模块 `simspec_search`，不依赖 CAE。
 
 ## 验证
 
-- 全套测试 14 个文件全绿（spec 34、prompt 25、schema/catalog 67、模型步骤、执行器快照、注册烟测等）；
-- **自动化 GUI 探针**（`tools/gui_probe/probegui5_plugin.py`）在真实 CAE GUI 进程里构造 `SimSpecForm`、打开 `getFirstDialog()`、逐页切换 5 个场景，日志 `ALL OK`，进程存活；
-- 菜单加载、启动无编码错误。
+- 全套测试 17 个文件全绿（`test_search.py`、`test_search_gui.py` 新增；
+  `test_registration_stub.py` 更新为 15 个菜单项且全部 `SimSpec|` 前缀）。
+- 真机 GUI 探针 `tools/gui_probe/probegui6_plugin.py`：搜索表单构造、对话框显示、
+  `ogden` 检索返回 1 条、搜索处理函数执行、CAE 进程存活（`ALL OK`）。
 
 ## 已知问题
 
-- 界面文字固定为英文：Abaqus 按系统 ANSI 代码页转换控件文本。中文界面需要把 Windows 系统区域设置为中文；spec / prompt / 报告的内容语言不受影响（设置里可切换）。
+- 界面文字固定为英文：Abaqus 按系统 ANSI 代码页转换控件文本。中文界面需要把 Windows
+  系统区域设置为中文；spec / prompt / 报告的内容语言不受影响（设置里可切换）。
 - 2021–2023 版本兼容按计划暂缓。
 
 ## 安装
 
-1. 解压 `simspec-0.11.6.zip`；
+1. 解压 `simspec-0.12.0.zip`；
 2. `powershell -ExecutionPolicy Bypass -File .\tools\install.ps1`；
 3. 重启 Abaqus/CAE，`Plug-ins → SimSpec`。

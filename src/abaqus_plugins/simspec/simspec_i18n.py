@@ -114,6 +114,24 @@ _EN = {
         "No job has been built yet: click OK in a scenario dialog first.",
     "作业目录：%s": "Job folder: %s",
     "重新打开本菜单可刷新状态。": "Reopen this menu entry to refresh the status.",
+    "SimSpec 检索": "SimSpec Search",
+    "检索场景、材料与模型：关键词匹配名称、别名、摘要与参数。":
+        "Search scenarios, materials and models: keywords match names, "
+        "aliases, summaries and parameters.",
+    "关键词": "Keyword",
+    "范围": "Scope",
+    "全部": "All",
+    "材料": "Material",
+    "模型": "Model",
+    "搜索": "Search",
+    "类别": "Kind",
+    "编号": "ID",
+    "名称": "Name",
+    "层级": "Tier",
+    "入口": "Menu entry",
+    "摘要": "Summary",
+    "%d 个匹配": "%d match(es)",
+    "无匹配结果": "No matches",
 }
 
 

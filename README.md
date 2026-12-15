@@ -1,6 +1,6 @@
 # SimSpec — Abaqus Simulation Spec Assistant
 
-> Status: **M5 完成、M6 进行中（v0.10.0）**。插件可在 Abaqus/CAE 2024 里加载：下拉选场景 → 填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态。
+> Status: **M6 完成（v0.12.0）**。插件可在 Abaqus/CAE 2024 里加载，全部入口收在 **Plug-ins → SimSpec** 子菜单里：填表 → 生成规格/提示词/计划/报告 → 一键建模、写 inp、提交求解、查看作业状态；**搜索…** 可按关键词检索场景、材料与模型。
 > 场景目录（`catalog/scenarios/`）收录 12 类实验场景：5 个 L1 可自动建模（单轴拉伸、条状拉伸、单轴压缩、块体压缩、三点弯曲），7 个 L2/L3 只生成规格与检查清单。新增 L1 场景 = 一份 schema + 一个建模分派。
 > 完整用户手册见 [`docs/使用手册.md`](docs/使用手册.md)；英文 README 见 [`README.en.md`](README.en.md)。
 
@@ -26,7 +26,7 @@ letting the language model invent parameters.
 
 ## 材料模型脚手架（L2/L3）
 
-高阶超弹性、损伤（Hashin/CDP）与 UMAT 对参数标定和验证流程要求高，插件**不自动建模**，而是在 `Plug-ins → SimSpec - Scaffold: <模型>` 下为每个模型提供一条脚手架入口（当前：Ogden、Yeoh、Hashin、CDP、UMAT）：
+高阶超弹性、损伤（Hashin/CDP）与 UMAT 对参数标定和验证流程要求高，插件**不自动建模**，而是在 `Plug-ins → SimSpec → Scaffold: <模型>` 下为每个模型提供一条脚手架入口（当前：Ogden、Yeoh、Hashin、CDP、UMAT）：
 
 - 对话框显示能力级别、参数个数（其中必填数）与人工确认步骤数；
 - 点 OK 在 `out\scaffold\` 写出 `material_<id>.md`：参数契约表（含义/单位/必填）、建模前检查清单、人工确认与签字流程、参考依据；
@@ -41,6 +41,7 @@ letting the language model invent parameters.
 3. 勾选"生成 CAE 模型并写出 inp"，点 **OK**。
 4. 打开 `%USERPROFILE%\.simspec\out\<作业名>\report.md` 看结果；`spec.json` 即唯一权威输入。
 5. 求解中或求解后，用 **Plug-ins → SimSpec → 查看作业状态…** 看状态与增量进度（只读，不阻塞求解）。
+6. 需要找某个场景、材料或模型时，用 **Plug-ins → SimSpec → 搜索…**（关键词可组合，范围可选全部/场景/材料/模型）。
 
 示例 spec 在 `examples/`：`pla_tensile`、`tpu_tensile`、`pla_compression`、`tpu_compression`、`pla_bending`。三种经典场景（单轴拉/压、三点弯）× 两类材料（弹塑性 PLA、超弹性 TPU）均已端到端求解验证；另有条状拉伸与块体压缩两个几何变体（只做无界面建模验证）。
 

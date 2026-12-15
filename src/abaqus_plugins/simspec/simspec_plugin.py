@@ -26,7 +26,7 @@ import simspec_meta  # noqa: E402
 
 simspec_diag.trace("plugin: core modules imported")
 
-from simspec_gui_form import SimSpecForm  # noqa: E402
+from simspec_gui_form import SimSpecForm, scenario_entries  # noqa: E402
 
 simspec_diag.trace("plugin: main form module imported")
 
@@ -38,6 +38,7 @@ from simspec_gui_scaffold import SimSpecScaffoldForm  # noqa: E402
 
 simspec_diag.trace("plugin: scaffold form module imported")
 
+from simspec_gui_search import SimSpecSearchForm  # noqa: E402
 from simspec_gui_settings import SimSpecSettingsForm  # noqa: E402
 from simspec_gui_status import SimSpecStatusForm  # noqa: E402
 import simspec_scaffold  # noqa: E402
@@ -64,15 +65,20 @@ _DESCRIPTION_EN = (
     "location."
 )
 
+# All entries live in one Plug-ins submenu named "SimSpec"; Abaqus splits the
+# button text on "|" and groups identical prefixes (official example pattern).
+_MENU_PREFIX = "SimSpec|"
+
 
 def _register_button(toolset, form, text, description):
     simspec_diag.trace("register: %s" % form.__class__.__name__)
     # The ANSI menu encoder aborts CAE on any non-ASCII char (0.11.4 start-up
     # crash: a missing translation fell back to the Chinese msgid), so every
     # registered string is forced through the ASCII guard here.
+    leaf = simspec_i18n.menu_safe(text, "item")
     toolset.registerGuiMenuButton(
         object=form,
-        buttonText=simspec_i18n.menu_safe(text, "SimSpec"),
+        buttonText=_MENU_PREFIX + leaf,
         version=simspec_meta.VERSION,
         author=simspec_meta.AUTHOR,
         applicableModules=_APPLICABLE_MODULES,
@@ -93,10 +99,22 @@ def register():
     toolset = getAFXApp().getAFXMainWindow().getPluginToolset()
     simspec_diag.trace("plugin: toolset obtained")
 
+    entries = scenario_entries()
+    if not entries:
+        entries = [{"schema": None, "name": {"en": ""}}]
+    for entry in entries:
+        schema_id = entry.get("schema")
+        name = ((entry.get("name") or {}).get("en") or schema_id or "scenario")
+        name = name.encode("ascii", "replace").decode("ascii")
+        _register_button(
+            toolset, SimSpecForm(toolset, schema_id),
+            "New simulation spec: %s" % name,
+            _DESCRIPTION_EN)
     _register_button(
-        toolset, SimSpecForm(toolset),
-        "SimSpec - New simulation spec...",
-        _DESCRIPTION_EN)
+        toolset, SimSpecSearchForm(toolset),
+        simspec_i18n.gui_tr("搜索") + "...",
+        "Search the SimSpec catalog by keyword (name, alias, summary or "
+        "parameter) across scenarios, materials and models.")
     _register_button(
         toolset, SimSpecSettingsForm(toolset),
         simspec_i18n.gui_tr("SimSpec 设置"),
@@ -107,7 +125,7 @@ def register():
         "Read status and progress of the latest build job.")
     _register_button(
         toolset, SimSpecMinForm(toolset),
-        "SimSpec diag - minimal dialog...",
+        "diag - minimal dialog...",
         "The smallest possible AFX dialog (notes + OK, no tabs, no renderer). "
         "Use it to tell whether the crash is in the dialog stack or in the "
         "form activation path.")
@@ -138,7 +156,7 @@ def _register_scaffolds(toolset):
             title = entry["id"]
         _register_button(
             toolset, SimSpecScaffoldForm(toolset, entry["id"]),
-            "SimSpec - Scaffold: %s" % title,
+            "Scaffold: %s" % title,
             "Generate the %s material scaffold (tier %s): parameter contract, "
             "checklist and manual sign-off steps." % (title, entry["tier"]))
 

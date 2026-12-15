@@ -39,6 +39,10 @@ _EXPECTED_SCHEMAS = ("tensile_uniaxial", "tensile_strip", "compression_uniaxial"
                      "compression_block", "three_point_bending")
 
 
+def _active_schema(form):
+    return form.scenario_ids[form.active_index]
+
+
 def check(name, condition, detail=""):
     if condition:
         print("PASS  %s" % name)
@@ -49,22 +53,37 @@ def check(name, condition, detail=""):
 
 def main():
     calls = abaqusGui.CALLS
-    check("scenario, settings, status, two diagnostics and five scaffolds",
-          len(calls) == 10, len(calls))
-    if len(calls) != 10:
+    check("five scenarios, search, settings, status, two diagnostics and five scaffolds",
+          len(calls) == 15, len(calls))
+    if len(calls) != 15:
         return 1
 
-    scenario_kw, settings_kw, status_kw, min_kw, diag_kw = calls[:5]
-    scaffold_kws = calls[5:]
+    scenario_kws = calls[:5]
+    search_kw, settings_kw, status_kw, min_kw, diag_kw = calls[5:10]
+    scaffold_kws = calls[10:]
 
-    form = scenario_kw.get("object")
-    check("scenario button is the single entry",
-          scenario_kw.get("buttonText", "").startswith("SimSpec - "),
-          scenario_kw.get("buttonText"))
-    check("version propagated", bool(scenario_kw.get("version")),
-          scenario_kw.get("version"))
+    form = scenario_kws[1].get("object")
+    check("one entry per executable scenario sits in the SimSpec submenu",
+          all(kw.get("buttonText", "").startswith("SimSpec|New simulation spec: ")
+              for kw in scenario_kws),
+          [kw.get("buttonText") for kw in scenario_kws])
+    check("each scenario entry opens its own scenario",
+          sorted(_active_schema(kw["object"]) for kw in scenario_kws)
+          == sorted(_EXPECTED_SCHEMAS),
+          sorted(_active_schema(kw["object"]) for kw in scenario_kws))
+    check("search entry is present",
+          getattr(search_kw.get("object"), "__class__").__name__
+          == "SimSpecSearchForm", search_kw.get("object"))
+    check("search menu text stays in the SimSpec submenu",
+          search_kw.get("buttonText", "").startswith("SimSpec|"),
+          search_kw.get("buttonText"))
+    check("every menu entry uses the one SimSpec submenu",
+          all(kw.get("buttonText", "").startswith("SimSpec|") for kw in calls),
+          [kw.get("buttonText") for kw in calls])
+    check("version propagated", bool(scenario_kws[0].get("version")),
+          scenario_kws[0].get("version"))
     check("applicable modules propagated",
-          isinstance(scenario_kw.get("applicableModules"), (list, tuple)))
+          isinstance(scenario_kws[0].get("applicableModules"), (list, tuple)))
     check("object is an AFXForm", isinstance(form, abaqusGui.AFXForm))
     check("minimal diagnostic entry is present",
           getattr(min_kw.get("object"), "__class__").__name__ == "SimSpecMinForm")
@@ -100,7 +119,8 @@ def main():
             check("%s page has controls" % schema_id, renderer.count() > 10,
                   renderer.count())
 
-        check("first page is active", dialog.switcher.getCurrent() == 0,
+        check("first page is active",
+              dialog.switcher.getCurrent() == form.active_index == 1,
               dialog.switcher.getCurrent())
         check("one page per scenario",
               len(dialog.pages) == len(_EXPECTED_SCHEMAS),

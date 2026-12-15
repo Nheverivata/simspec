@@ -3,6 +3,36 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [0.12.0] - 2026-12-15
+
+### Added
+
+- Catalog search: **Plug-ins → SimSpec → Search...** opens a search dialog over
+  scenarios, materials and models.  Keywords combine with AND across id, Chinese
+  and English names, aliases, summaries and parameters; a scope filter switches
+  between all entries and one kind; results are shown in a six-column table
+  (kind / id / name / tier / menu entry / summary) with a match counter.
+  The lookup itself is the pure-Python module `simspec_search` (usable without
+  CAE).
+- `tests/test_search.py` (catalog lookup: totals, scope filter, case folding,
+  Chinese aliases, AND semantics, menu-entry hints, no-match) and
+  `tests/test_search_gui.py` (stub dialog: columns, initial full list, search
+  button target/selector, `FXMAPFUNC` registration, filtered results, empty
+  result, ASCII widget text).
+- Real-CAE GUI probe `tools/gui_probe/probegui6_plugin.py`: the search form is
+  constructed, the dialog is shown, `ogden` returns one row, the search handler
+  runs and the CAE process stays alive.
+
+### Changed
+
+- Every menu entry now lives in a single submenu: **Plug-ins → SimSpec → ...**
+  (main dialog, Search, Settings, Job status, Diagnostics, and the five
+  material scaffolds) instead of eleven top-level Plug-ins entries.  Abaqus
+  groups `SimSpec|<label>` button texts under one menu (official example
+  pattern).  Each executable scenario also has its own entry
+  ("New simulation spec: <scenario>") so all five L1 scenarios are reachable
+  from the menu; the main dialog now defaults to `tensile_uniaxial`.
+
 ## [0.11.6] - 2026-12-10
 
 ### Fixed

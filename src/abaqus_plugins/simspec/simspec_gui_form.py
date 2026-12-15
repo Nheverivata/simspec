@@ -94,7 +94,8 @@ class SimSpecForm(AFXForm):
                                       "name": {"en": DEFAULT_SCHEMA},
                                       "summary": {"en": ""}}]
             self.scenario_ids = [DEFAULT_SCHEMA]
-        self.active_index = 0
+        self.active_index = (self.scenario_ids.index(DEFAULT_SCHEMA)
+                             if DEFAULT_SCHEMA in self.scenario_ids else 0)
         if schema_id and schema_id in self.scenario_ids:
             self.active_index = self.scenario_ids.index(schema_id)
         self.schemas = {}
