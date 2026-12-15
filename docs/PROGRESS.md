@@ -47,10 +47,11 @@
   （159701 B，含 `examples\geometry\*.step`、`tools\build_spec_gui.py`；package.ps1 已补拷这两个目录）；
   `tools\build_spec_gui.py` 在 GUI 脚本会话实测 `ok=true`（tests\build\gui_tool 临时目录，已清）；
   已提交 `v0.13.0: geometry from existing model part or external geometry file`（hash 见 git log），tag `v0.13.0`。
-- 推送未成功：`git push origin master --tags` 两次（普通 + HTTP/1.1）均报 `Failed to connect to github.com:443`，
-  待网络恢复后重试；尚未在 GitHub 建 v0.13.0 Release。
-- 下一步：重试推送并发布 v0.13.0 Release；向用户汇报（几何来源二选一、示例 STEP、外部文件需 CAE GUI、
-  auto 区域为近似项）。
+- 2026-12-16 03:52 用户挂上代理后推送成功：`master -> c47a017`，tag `v0.13.0` 已推送。
+- GitHub Release `v0.13.0` 已发布：https://github.com/Nheverivata/simspec/releases/tag/v0.13.0
+  （release id 483796348；资产 `simspec-0.13.0.zip` id 886856743，大小 159701 B，state=uploaded）。
+- 已删除误提交的临时文件 `tmp_release.json`（本次提交一并清理）。
+- 下一步：向用户汇报（几何来源二选一、示例 STEP、外部文件需 CAE GUI、auto 区域为近似项）；用户验收。
 
 ## 历史状态（2026-12-15 17:05）
 
