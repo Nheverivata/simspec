@@ -9,8 +9,8 @@
     "en": "Uniaxial tension"
   },
   "summary": {
-    "zh": "哑铃形或矩形试样，下端固支、上端位移加载，至断裂或指定位移。",
-    "en": "Dogbone or rectangular specimen, bottom fixed, top displacement-driven."
+    "zh": "使用已有部件或外部几何，下端固支、上端位移加载，至断裂或指定位移。",
+    "en": "Uses an existing part or external geometry, bottom fixed, top displacement-driven."
   },
   "checks": {
     "zh": [

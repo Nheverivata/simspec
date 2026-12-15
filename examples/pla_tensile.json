@@ -7,13 +7,16 @@
     "confidence": "L1",
     "notes": []
   },
-  "specimen": {
-    "form": "dogbone",
-    "length": 115,
-    "width": 25,
-    "thickness": 4,
-    "gaugeLength": 25.0,
-    "gaugeWidth": 6
+  "geometry": {
+    "source": "file",
+    "sourceModel": "Model-1",
+    "partName": "Specimen",
+    "instanceName": "Specimen-1",
+    "scale": 1.0,
+    "selectionMode": "auto",
+    "bottomSet": "Bottom",
+    "topSet": "Top",
+    "geometryFile": "geometry/tensile_plate.step"
   },
   "material": {
     "name": "PLA",

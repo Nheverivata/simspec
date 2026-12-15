@@ -48,9 +48,11 @@ def valid_spec():
         "analysisType": "tensile_uniaxial",
         "unitSystem": "mm-N-MPa",
         "meta": {"title": "PLA 拉伸", "confidence": "L1", "notes": []},
-        "specimen": {
-            "form": "dogbone", "length": 115, "width": 25, "thickness": 4,
-            "gaugeLength": 50, "gaugeWidth": 6,
+        "geometry": {
+            "source": "existing", "sourceModel": "Model-1",
+            "partName": "Specimen", "instanceName": "Specimen-1",
+            "scale": 1.0, "selectionMode": "named",
+            "bottomSet": "Bottom", "topSet": "Top",
         },
         "material": {
             "name": "PLA", "model": "isotropic_plastic", "density": 1.24e-9,
@@ -81,7 +83,7 @@ def main():
           isinstance(field["choices"][0], dict) and "value" in field["choices"][0])
     check("labels default-filled", field["label"] == "本构模型", field["label"])
     check("field lookup by id works",
-          schema.section("specimen").field("gaugeLength")["unit"] == "mm")
+          schema.section("mesh").field("elementSize")["unit"] == "mm")
 
     problems = schema_mod.validate_schema({"schemaVersion": "1.0", "id": "x", "sections": []})
     check("schema lint rejects empty sections", len(problems) > 0, problems)
@@ -190,12 +192,13 @@ def main():
 
     # --- cross-field checks ----------------------------------------------
     bad = valid_spec()
-    bad["specimen"]["gaugeLength"] = 200
+    bad["step"]["minInc"] = 0.05
     issue = find(spec_mod.validate_spec(bad, schema), "SPEC_E_CROSS")
-    check("cross check catches gauge > length", issue is not None, issue)
+    check("cross check catches minInc >= initialInc", issue is not None, issue)
     if issue is not None:
         check("cross check is bilingual",
-              "标距" in issue.render("zh") and "Gauge" in issue.render("en"),
+              "最小增量步" in issue.render("zh")
+              and "Minimum increment" in issue.render("en"),
               (issue.render("zh"), issue.render("en")))
 
     # --- soft warnings ----------------------------------------------------

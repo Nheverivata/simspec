@@ -107,7 +107,7 @@ def _build(spec, schema, outdir, paths, submit):
     previous = os.getcwd()
     os.chdir(outdir)
     try:
-        simspec_executor.execute_plan(plan)
+        simspec_executor.execute_plan(plan, base_dir=outdir)
         job_name = simspec_executor.write_inp(plan.name, plan.name, wait=False)
         if submit:
             # Submit while the working directory is the output folder: the job's

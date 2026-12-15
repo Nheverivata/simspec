@@ -4,78 +4,170 @@
   "analysisType": "three_point_bending",
   "title": "三点弯曲",
   "titleEn": "Three-point bending",
-  "description": "三点弯曲夹具下压至指定位移，用于测定弯曲模量与层间强度。",
-  "descriptionEn": "Three-point bending fixture driven to a given displacement; used for flexural modulus and interlaminar strength.",
+  "description": "使用已有部件或外部几何文件，在三点弯曲夹具下压至指定位移，用于测定弯曲模量与层间强度。",
+  "descriptionEn": "Uses an existing part or an external geometry file under a three-point bending fixture driven to a given displacement; used for flexural modulus and interlaminar strength.",
   "unitSystem": "mm-N-MPa",
   "sections": [
     {
-      "id": "specimen",
-      "title": "试样",
-      "titleEn": "Specimen",
+      "id": "geometry",
+      "title": "几何与区域",
+      "titleEn": "Geometry and regions",
       "fields": [
         {
-          "id": "length",
-          "type": "float",
-          "label": "总长",
-          "labelEn": "Overall length",
-          "unit": "mm",
+          "id": "source",
+          "type": "enum",
+          "label": "几何来源",
+          "labelEn": "Geometry source",
+          "choices": [
+            {
+              "value": "existing",
+              "label": "已有模型中的部件",
+              "labelEn": "Existing model part"
+            },
+            {
+              "value": "file",
+              "label": "外部几何文件",
+              "labelEn": "Geometry file"
+            }
+          ],
           "required": true,
-          "min": 10,
-          "max": 2000,
-          "default": 100
+          "default": "existing"
         },
         {
-          "id": "width",
-          "type": "float",
-          "label": "宽度",
-          "labelEn": "Width",
-          "unit": "mm",
-          "required": true,
-          "min": 1,
-          "max": 500,
-          "default": 10
+          "id": "sourceModel",
+          "type": "text",
+          "label": "源模型名",
+          "labelEn": "Source model name",
+          "requiredIf": {
+            "field": "source",
+            "equals": "existing"
+          },
+          "maxLength": 40,
+          "default": "Model-1"
         },
         {
-          "id": "thickness",
-          "type": "float",
-          "label": "厚度",
-          "labelEn": "Thickness",
-          "unit": "mm",
+          "id": "partName",
+          "type": "text",
+          "label": "部件名",
+          "labelEn": "Part name",
           "required": true,
-          "min": 0.1,
+          "maxLength": 40,
+          "default": "Specimen"
+        },
+        {
+          "id": "instanceName",
+          "type": "text",
+          "label": "实例名",
+          "labelEn": "Instance name",
+          "required": true,
+          "maxLength": 40,
+          "default": "Specimen-1"
+        },
+        {
+          "id": "geometryFile",
+          "type": "text",
+          "label": "几何文件路径",
+          "labelEn": "Geometry file path",
+          "requiredIf": {
+            "field": "source",
+            "equals": "file"
+          },
+          "maxLength": 500,
+          "help": "支持 STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE；相对路径相对 spec.json 所在目录",
+          "helpEn": "STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE; relative paths resolve against the spec.json folder"
+        },
+        {
+          "id": "scale",
+          "type": "float",
+          "label": "几何缩放系数",
+          "labelEn": "Geometry scale",
+          "min": 0.001,
           "max": 100,
-          "default": 4
+          "default": 1.0
+        },
+        {
+          "id": "selectionMode",
+          "type": "enum",
+          "label": "边界区域选择方式",
+          "labelEn": "Region selection",
+          "choices": [
+            {
+              "value": "auto",
+              "label": "按包围盒自动选择",
+              "labelEn": "Auto (bounding box)"
+            },
+            {
+              "value": "named",
+              "label": "使用已命名集合",
+              "labelEn": "Named sets"
+            }
+          ],
+          "required": true,
+          "default": "auto"
+        },
+        {
+          "id": "supportLeftSet",
+          "type": "text",
+          "label": "左支座集合名",
+          "labelEn": "Left support set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Support-L"
+        },
+        {
+          "id": "supportRightSet",
+          "type": "text",
+          "label": "右支座集合名",
+          "labelEn": "Right support set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Support-R"
+        },
+        {
+          "id": "punchSet",
+          "type": "text",
+          "label": "压头集合名",
+          "labelEn": "Punch set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Punch"
         },
         {
           "id": "span",
           "type": "float",
-          "label": "跨距",
-          "labelEn": "Support span",
+          "label": "跨距（自动选择用）",
+          "labelEn": "Support span (auto)",
           "unit": "mm",
-          "required": true,
-          "min": 5,
-          "max": 1900,
-          "default": 80
-        },
-        {
-          "id": "supportRadius",
-          "type": "float",
-          "label": "支撑半径",
-          "labelEn": "Support radius",
-          "unit": "mm",
-          "min": 0.1,
-          "max": 100,
-          "default": 5
+          "min": 1,
+          "max": 5000,
+          "default": 60,
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "auto"
+          }
         },
         {
           "id": "punchRadius",
           "type": "float",
-          "label": "压头半径",
-          "labelEn": "Punch radius",
+          "label": "压头半径（自动选择用）",
+          "labelEn": "Punch radius (auto)",
           "unit": "mm",
-          "min": 0.1,
-          "max": 100,
-          "default": 5
+          "min": 0.05,
+          "max": 500,
+          "default": 5,
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "auto"
+          }
         }
       ]
     },
@@ -500,15 +592,8 @@
   "checks": [
     {
       "type": "less_than",
-      "a": "specimen.span",
-      "b": "specimen.length",
-      "message": "跨距必须小于试样总长",
-      "messageEn": "Support span must be smaller than the overall length"
-    },
-    {
-      "type": "less_than",
-      "a": "specimen.punchRadius",
-      "b": "specimen.span",
+      "a": "geometry.punchRadius",
+      "b": "geometry.span",
       "message": "压头半径必须小于跨距",
       "messageEn": "Punch radius must be smaller than the support span"
     },

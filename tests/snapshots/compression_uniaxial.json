@@ -6,39 +6,11 @@
       "op": "model"
     },
     {
-      "geometry": {
-        "diameter": 20.0,
-        "height": 30.0,
-        "kind": "cylinder"
-      },
-      "name": "Specimen",
-      "op": "part"
-    },
-    {
-      "bbox": {
-        "xMax": null,
-        "xMin": null,
-        "yMax": null,
-        "yMin": null,
-        "zMax": 0.0001,
-        "zMin": 0.0
-      },
-      "kind": "faces",
-      "name": "Bottom",
-      "op": "part_set"
-    },
-    {
-      "bbox": {
-        "xMax": null,
-        "xMin": null,
-        "yMax": null,
-        "yMin": null,
-        "zMax": 30.0,
-        "zMin": 29.9999
-      },
-      "kind": "faces",
-      "name": "Top",
-      "op": "part_set"
+      "model": "Model-1",
+      "op": "geometry",
+      "part": "Specimen",
+      "scale": 1.0,
+      "source": "existing"
     },
     {
       "density": 1.24e-09,
@@ -69,6 +41,18 @@
       "instance": "Specimen-1",
       "op": "assembly",
       "part": "Specimen"
+    },
+    {
+      "mode": "named",
+      "name": "Bottom",
+      "op": "region",
+      "setName": "Bottom"
+    },
+    {
+      "mode": "named",
+      "name": "Top",
+      "op": "region",
+      "setName": "Top"
     },
     {
       "initialInc": 0.01,

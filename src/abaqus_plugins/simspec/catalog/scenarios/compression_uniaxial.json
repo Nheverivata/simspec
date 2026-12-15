@@ -9,8 +9,8 @@
     "en": "Uniaxial compression"
   },
   "summary": {
-    "zh": "圆柱试样置于压板间压缩，适合泡沫/橡胶/聚合物的模量与屈服对比。",
-    "en": "Cylindrical specimen compressed between platens."
+    "zh": "已有部件或外部几何置于压板间压缩，适合泡沫/橡胶/聚合物的模量与屈服对比。",
+    "en": "Existing part or external geometry compressed between platens."
   },
   "checks": {
     "zh": [

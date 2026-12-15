@@ -6,63 +6,11 @@
       "op": "model"
     },
     {
-      "geometry": {
-        "kind": "box",
-        "length": 100.0,
-        "thickness": 4.0,
-        "width": 10.0
-      },
-      "name": "Specimen",
-      "op": "part"
-    },
-    {
-      "axis": "x",
-      "op": "partition",
-      "planes": [
-        -30.0,
-        -5.0,
-        5.0,
-        30.0
-      ]
-    },
-    {
-      "bbox": {
-        "xMax": -29.9999,
-        "xMin": -30.0001,
-        "yMax": 10.0,
-        "yMin": -10.0,
-        "zMax": 0.0001,
-        "zMin": 0.0
-      },
-      "kind": "edges",
-      "name": "Support-L",
-      "op": "part_set"
-    },
-    {
-      "bbox": {
-        "xMax": 30.0001,
-        "xMin": 29.9999,
-        "yMax": 10.0,
-        "yMin": -10.0,
-        "zMax": 0.0001,
-        "zMin": 0.0
-      },
-      "kind": "edges",
-      "name": "Support-R",
-      "op": "part_set"
-    },
-    {
-      "bbox": {
-        "xMax": 5.0001,
-        "xMin": -5.0001,
-        "yMax": 10.0,
-        "yMin": -10.0,
-        "zMax": 4.0,
-        "zMin": 3.9999
-      },
-      "kind": "faces",
-      "name": "Punch",
-      "op": "part_set"
+      "model": "Model-1",
+      "op": "geometry",
+      "part": "Specimen",
+      "scale": 1.0,
+      "source": "existing"
     },
     {
       "density": 1.24e-09,
@@ -93,6 +41,24 @@
       "instance": "Specimen-1",
       "op": "assembly",
       "part": "Specimen"
+    },
+    {
+      "mode": "named",
+      "name": "Support-L",
+      "op": "region",
+      "setName": "Support-L"
+    },
+    {
+      "mode": "named",
+      "name": "Support-R",
+      "op": "region",
+      "setName": "Support-R"
+    },
+    {
+      "mode": "named",
+      "name": "Punch",
+      "op": "region",
+      "setName": "Punch"
     },
     {
       "initialInc": 0.01,

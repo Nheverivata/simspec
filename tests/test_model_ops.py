@@ -36,11 +36,14 @@ def main():
     plan = simspec_model.build_plan(fixtures.valid_spec(), tensile_schema)
 
     check("tensile plan version",
-          plan.as_dict()["modelPlanVersion"] == 1)
+          plan.as_dict()["modelPlanVersion"] == 2)
     check("tensile first op is model",
           plan.ops[0]["op"] == "model" and plan.ops[0]["name"] == "SimSpec-1")
-    check("tensile part op",
-          op_index(plan, "part", name="Specimen") >= 0)
+    check("tensile geometry copies existing part",
+          op_index(plan, "geometry", source="existing",
+                   model="Model-1", part="Specimen") >= 0)
+    check("tensile has no part-generation op",
+          op_index(plan, "part") < 0)
     check("tensile material PLA",
           op_index(plan, "material", name="PLA") >= 0)
     check("tensile step op",
@@ -48,11 +51,11 @@ def main():
     check("tensile job last", plan.ops[-1]["op"] == "job")
     check("tensile op order",
           [op["op"] for op in plan.ops]
-          == ["model", "part", "part_set", "part_set", "material", "section",
-              "assembly", "step", "bc", "bc", "mesh", "output", "job"])
+          == ["model", "geometry", "material", "section", "assembly",
+              "region", "region", "step", "bc", "bc", "mesh", "output", "job"])
     codes = [w["code"] for w in plan.warnings]
-    check("tensile dogbone approximation warning",
-          "APPROX_DOGBONE_STEPPED" in codes, str(codes))
+    check("tensile named sets need no approximation warning",
+          codes == [], str(codes))
 
     compression = simspec_model.build_plan(
         fixtures.compression_spec(),
@@ -61,32 +64,60 @@ def main():
               if op["op"] == "bc" and op["name"] == "BC-Top"]
     check("compression top displacement is negative",
           bool(top_bc) and top_bc[0]["u3"] < 0, str(top_bc))
-    check("compression cylinder geometry",
-          compression.ops[1]["geometry"]["kind"] == "cylinder")
+    check("compression geometry op copies existing part",
+          compression.ops[1]["op"] == "geometry"
+          and compression.ops[1]["part"] == "Specimen")
     check("compression friction warning",
           "APPROX_PLATEN_FRICTION"
           in [w["code"] for w in compression.warnings])
 
+    bending_schema = simspec_schema.load_schema("three_point_bending")
     bending = simspec_model.build_plan(
-        fixtures.bending_spec(),
-        simspec_schema.load_schema("three_point_bending"))
-    support_names = {op["name"] for op in bending.ops
-                     if op["op"] == "part_set"}
-    check("bending support sets",
+        fixtures.bending_spec(), bending_schema)
+    support_names = {op["setName"] for op in bending.ops
+                     if op["op"] == "region"}
+    check("bending named region sets",
           {"Support-L", "Support-R", "Punch"} <= support_names,
           str(support_names))
-    check("bending partitions first",
-          bending.ops[2]["op"] == "partition")
-    check("bending supports are edges",
-          all(op["kind"] == "edges" for op in bending.ops
-              if op["op"] == "part_set"
-              and op["name"].startswith("Support")))
-    check("bending punch is a face strip",
-          any(op["op"] == "part_set" and op["name"] == "Punch"
-              and op["kind"] == "faces" for op in bending.ops))
-    codes = [w["code"] for w in bending.warnings]
+    check("bending named mode adds no partition",
+          op_index(bending, "partition") < 0)
+
+    auto_bend = fixtures.bending_spec()
+    auto_bend["geometry"].update({
+        "selectionMode": "auto", "span": 60, "punchRadius": 5,
+    })
+    auto_plan = simspec_model.build_plan(auto_bend, bending_schema)
+    partition = [op for op in auto_plan.ops if op["op"] == "partition"]
+    check("bending auto mode partitions at span and punch radius",
+          bool(partition)
+          and partition[0]["planesFromCenter"] == [-30.0, -5.0, 5.0, 30.0],
+          str(partition))
+    selectors = [op["selector"] for op in auto_plan.ops
+                 if op["op"] == "region"]
+    check("bending auto supports select edges",
+          [s["kind"] for s in selectors].count("edge_at_x") == 2)
+    check("bending auto punch selects face band",
+          any(s["kind"] == "face_band_x" for s in selectors))
+    codes = [w["code"] for w in auto_plan.warnings]
     check("bending punch approximation", "APPROX_PUNCH_STRIP" in codes)
     check("bending support approximation", "APPROX_SUPPORT_EDGE" in codes)
+    check("bending auto region warning", "APPROX_AUTO_REGIONS" in codes)
+
+    file_spec = fixtures.valid_spec()
+    file_spec["geometry"].update({
+        "source": "file", "geometryFile": "geometry/sample.step",
+        "selectionMode": "auto",
+    })
+    file_plan = simspec_model.build_plan(file_spec, tensile_schema)
+    geometry_op = [op for op in file_plan.ops if op["op"] == "geometry"][0]
+    check("file geometry op carries path",
+          geometry_op.get("file") == "geometry/sample.step",
+          str(geometry_op))
+    check("auto tension regions use face extremes",
+          [op["selector"]["kind"] for op in file_plan.ops
+           if op["op"] == "region"] == ["face_extreme", "face_extreme"])
+    check("auto region warning recorded",
+          "APPROX_AUTO_REGIONS" in [w["code"] for w in file_plan.warnings])
 
     # determinism: same spec gives byte-identical plan
     again = simspec_model.build_plan(fixtures.valid_spec(), tensile_schema)
@@ -96,12 +127,12 @@ def main():
 
     # invalid spec raises, does not silently degrade
     broken = fixtures.valid_spec()
-    broken["specimen"]["width"] = -1
+    broken["geometry"]["scale"] = -1
     try:
         simspec_model.build_plan(broken, tensile_schema)
         check("invalid spec rejected", False)
     except simspec_model.ModelError as error:
-        check("invalid spec rejected", "specimen.width" in str(error))
+        check("invalid spec rejected", "geometry.scale" in str(error))
 
     # incompressible hyperelastic: hybrid elements + explicit approximation
     rubber = fixtures.valid_spec()

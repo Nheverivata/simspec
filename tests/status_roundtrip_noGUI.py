@@ -18,6 +18,8 @@ sys.path.insert(0, PLUGIN)
 import simspec_config  # noqa: E402
 import simspec_job  # noqa: E402
 import simspec_kernel_cmd  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import cae_source_geometry  # noqa: E402
 
 OUTDIR = os.path.join(ROOT, "tests", "build", "status_roundtrip")
 JOB = "SimSpecQuick"
@@ -32,7 +34,7 @@ def main():
     with open(os.path.join(ROOT, "tests", "build", "compression_spec.json"),
               encoding="utf-8") as handle:
         spec = json.load(handle)
-    spec["specimen"].update({"diameter": 10, "height": 20})
+    cae_source_geometry.ensure_source_geometry(spec)
     spec["mesh"]["elementSize"] = 1.5
     spec["step"].update({"timePeriod": 0.5, "initialInc": 0.02, "maxInc": 0.2})
     spec["boundary"]["topDisplacement"] = 1.0

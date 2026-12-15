@@ -4,47 +4,130 @@
   "analysisType": "tensile_strip",
   "title": "条状试样拉伸",
   "titleEn": "Strip tension",
-  "description": "等宽矩形条状试样（无哑铃过渡），一端固支、另一端施加位移；适合薄膜、片材、打印件的快速拉伸对比。",
-  "descriptionEn": "Rectangular strip without dogbone shoulders, one end fixed, the other driven by displacement; a quick comparison for films, sheets and printed parts.",
+  "description": "使用已有部件或外部几何文件（等宽条状试样），一端固支、另一端施加位移；适合薄膜、片材、打印件的快速拉伸对比。",
+  "descriptionEn": "Uses an existing part or an external geometry file of an equal-width strip, one end fixed, the other driven by displacement; a quick comparison for films, sheets and printed parts.",
   "unitSystem": "mm-N-MPa",
   "sections": [
     {
-      "id": "specimen",
-      "title": "试样",
-      "titleEn": "Specimen",
+      "id": "geometry",
+      "title": "几何与区域",
+      "titleEn": "Geometry and regions",
       "fields": [
         {
-          "id": "length",
-          "type": "float",
-          "label": "总长",
-          "labelEn": "Overall length",
-          "unit": "mm",
+          "id": "source",
+          "type": "enum",
+          "label": "几何来源",
+          "labelEn": "Geometry source",
+          "choices": [
+            {
+              "value": "existing",
+              "label": "已有模型中的部件",
+              "labelEn": "Existing model part"
+            },
+            {
+              "value": "file",
+              "label": "外部几何文件",
+              "labelEn": "Geometry file"
+            }
+          ],
           "required": true,
-          "min": 5,
-          "max": 2000,
-          "default": 115
+          "default": "existing"
         },
         {
-          "id": "width",
-          "type": "float",
-          "label": "夹持段宽度",
-          "labelEn": "Grip width",
-          "unit": "mm",
-          "required": true,
-          "min": 1,
-          "max": 500,
-          "default": 25
+          "id": "sourceModel",
+          "type": "text",
+          "label": "源模型名",
+          "labelEn": "Source model name",
+          "requiredIf": {
+            "field": "source",
+            "equals": "existing"
+          },
+          "maxLength": 40,
+          "default": "Model-1"
         },
         {
-          "id": "thickness",
-          "type": "float",
-          "label": "厚度",
-          "labelEn": "Thickness",
-          "unit": "mm",
+          "id": "partName",
+          "type": "text",
+          "label": "部件名",
+          "labelEn": "Part name",
           "required": true,
-          "min": 0.1,
+          "maxLength": 40,
+          "default": "Specimen"
+        },
+        {
+          "id": "instanceName",
+          "type": "text",
+          "label": "实例名",
+          "labelEn": "Instance name",
+          "required": true,
+          "maxLength": 40,
+          "default": "Specimen-1"
+        },
+        {
+          "id": "geometryFile",
+          "type": "text",
+          "label": "几何文件路径",
+          "labelEn": "Geometry file path",
+          "requiredIf": {
+            "field": "source",
+            "equals": "file"
+          },
+          "maxLength": 500,
+          "help": "支持 STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE；相对路径相对 spec.json 所在目录",
+          "helpEn": "STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE; relative paths resolve against the spec.json folder"
+        },
+        {
+          "id": "scale",
+          "type": "float",
+          "label": "几何缩放系数",
+          "labelEn": "Geometry scale",
+          "min": 0.001,
           "max": 100,
-          "default": 4
+          "default": 1.0
+        },
+        {
+          "id": "selectionMode",
+          "type": "enum",
+          "label": "边界区域选择方式",
+          "labelEn": "Region selection",
+          "choices": [
+            {
+              "value": "auto",
+              "label": "按包围盒自动选择",
+              "labelEn": "Auto (bounding box)"
+            },
+            {
+              "value": "named",
+              "label": "使用已命名集合",
+              "labelEn": "Named sets"
+            }
+          ],
+          "required": true,
+          "default": "auto"
+        },
+        {
+          "id": "bottomSet",
+          "type": "text",
+          "label": "底端集合名",
+          "labelEn": "Bottom set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Bottom"
+        },
+        {
+          "id": "topSet",
+          "type": "text",
+          "label": "顶端集合名",
+          "labelEn": "Top set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Top"
         }
       ]
     },
@@ -201,20 +284,6 @@
           "min": 0.0,
           "max": 100000,
           "default": 2.0,
-          "requiredIf": {
-            "field": "model",
-            "equals": "hyperelastic_mooney"
-          }
-        },
-        {
-          "id": "d1",
-          "type": "float",
-          "label": "D1（0 = 完全不可压缩）",
-          "labelEn": "D1 (0 = fully incompressible)",
-          "unit": "1/MPa",
-          "min": 0.0,
-          "max": 1.0,
-          "default": 0.0,
           "requiredIf": {
             "field": "model",
             "equals": "hyperelastic_mooney"

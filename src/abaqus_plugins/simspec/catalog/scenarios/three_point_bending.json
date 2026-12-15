@@ -9,8 +9,8 @@
     "en": "Three-point bending"
   },
   "summary": {
-    "zh": "矩形梁两支点+压头，报弯曲模量与弯曲强度。",
-    "en": "Rectangular beam on two supports with a central punch."
+    "zh": "已有部件或外部几何（梁）两支点+压头，报弯曲模量与弯曲强度。",
+    "en": "Existing part or external geometry (beam) on two supports with a central punch."
   },
   "checks": {
     "zh": [

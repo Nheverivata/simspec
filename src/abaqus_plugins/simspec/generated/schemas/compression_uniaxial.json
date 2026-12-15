@@ -4,45 +4,130 @@
   "analysisType": "compression_uniaxial",
   "title": "单轴压缩",
   "titleEn": "Uniaxial compression",
-  "description": "圆柱试样置于两压板之间，下端固定、上端压缩，记录载荷-位移与横向膨胀。",
-  "descriptionEn": "Cylindrical specimen between two platens, bottom fixed, top compressed; records load-displacement and lateral expansion.",
+  "description": "使用已有部件或外部几何文件置于两压板之间，下端固定、上端压缩，记录载荷-位移与横向膨胀。",
+  "descriptionEn": "Uses an existing part or an external geometry file between two platens, bottom fixed, top compressed; records load-displacement and lateral expansion.",
   "unitSystem": "mm-N-MPa",
   "sections": [
     {
-      "id": "specimen",
-      "title": "试样",
-      "titleEn": "Specimen",
+      "id": "geometry",
+      "title": "几何与区域",
+      "titleEn": "Geometry and regions",
       "fields": [
         {
-          "id": "diameter",
-          "type": "float",
-          "label": "直径",
-          "labelEn": "Diameter",
-          "unit": "mm",
+          "id": "source",
+          "type": "enum",
+          "label": "几何来源",
+          "labelEn": "Geometry source",
+          "choices": [
+            {
+              "value": "existing",
+              "label": "已有模型中的部件",
+              "labelEn": "Existing model part"
+            },
+            {
+              "value": "file",
+              "label": "外部几何文件",
+              "labelEn": "Geometry file"
+            }
+          ],
           "required": true,
-          "min": 1,
-          "max": 500,
-          "default": 10
+          "default": "existing"
         },
         {
-          "id": "height",
-          "type": "float",
-          "label": "高度",
-          "labelEn": "Height",
-          "unit": "mm",
-          "required": true,
-          "min": 1,
-          "max": 1000,
-          "default": 20
+          "id": "sourceModel",
+          "type": "text",
+          "label": "源模型名",
+          "labelEn": "Source model name",
+          "requiredIf": {
+            "field": "source",
+            "equals": "existing"
+          },
+          "maxLength": 40,
+          "default": "Model-1"
         },
         {
-          "id": "platenFriction",
+          "id": "partName",
+          "type": "text",
+          "label": "部件名",
+          "labelEn": "Part name",
+          "required": true,
+          "maxLength": 40,
+          "default": "Specimen"
+        },
+        {
+          "id": "instanceName",
+          "type": "text",
+          "label": "实例名",
+          "labelEn": "Instance name",
+          "required": true,
+          "maxLength": 40,
+          "default": "Specimen-1"
+        },
+        {
+          "id": "geometryFile",
+          "type": "text",
+          "label": "几何文件路径",
+          "labelEn": "Geometry file path",
+          "requiredIf": {
+            "field": "source",
+            "equals": "file"
+          },
+          "maxLength": 500,
+          "help": "支持 STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE；相对路径相对 spec.json 所在目录",
+          "helpEn": "STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE; relative paths resolve against the spec.json folder"
+        },
+        {
+          "id": "scale",
           "type": "float",
-          "label": "压板摩擦系数",
-          "labelEn": "Platen friction",
-          "min": 0.0,
-          "max": 1.0,
-          "default": 0.1
+          "label": "几何缩放系数",
+          "labelEn": "Geometry scale",
+          "min": 0.001,
+          "max": 100,
+          "default": 1.0
+        },
+        {
+          "id": "selectionMode",
+          "type": "enum",
+          "label": "边界区域选择方式",
+          "labelEn": "Region selection",
+          "choices": [
+            {
+              "value": "auto",
+              "label": "按包围盒自动选择",
+              "labelEn": "Auto (bounding box)"
+            },
+            {
+              "value": "named",
+              "label": "使用已命名集合",
+              "labelEn": "Named sets"
+            }
+          ],
+          "required": true,
+          "default": "auto"
+        },
+        {
+          "id": "bottomSet",
+          "type": "text",
+          "label": "底端集合名",
+          "labelEn": "Bottom set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Bottom"
+        },
+        {
+          "id": "topSet",
+          "type": "text",
+          "label": "顶端集合名",
+          "labelEn": "Top set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Top"
         }
       ]
     },
@@ -398,6 +483,15 @@
           "min": 1e-06,
           "max": 1000,
           "default": 5
+        },
+        {
+          "id": "platenFriction",
+          "type": "float",
+          "label": "压板摩擦系数",
+          "labelEn": "Platen friction",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.1
         }
       ]
     },
@@ -465,13 +559,6 @@
     }
   ],
   "checks": [
-    {
-      "type": "greater_than",
-      "a": "specimen.height",
-      "b": "specimen.diameter",
-      "message": "试样高度应大于直径（避免端部约束贯穿整个试样）",
-      "messageEn": "Height should exceed the diameter (avoid end effects across the whole specimen)"
-    },
     {
       "type": "less_than",
       "a": "step.minInc",

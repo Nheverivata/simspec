@@ -3,10 +3,30 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.13.0] - 2026-12-16
 
 ### Changed
 
+- **Geometry source refactor** — SimSpec no longer generates specimen geometry.
+  Every executable L1 scenario now takes geometry from either a part that already
+  exists in an Abaqus model (`geometry.source = "existing"`) or an external geometry
+  file (`geometry.source = "file"`, STEP/IGES/SAT/Parasolid/VDA ...; import needs a
+  CAE GUI session). New `geometry` schema section: `sourceModel`, `partName`,
+  `instanceName`, `geometryFile`, `scale`, `selectionMode` (`named` sets or `auto`
+  bounding-box pick), named region fields, bending `span`/`punchRadius`. The
+  `specimen` sections were removed from all five L1 schemas.
+- Model plan v2: op vocabulary changed to `geometry` / `region` / `partition`;
+  named regions resolve from instance / rootAssembly / part sets, auto regions pick
+  faces/edges from the part cell bounding box and emit `APPROX_AUTO_REGIONS`.
+  Removed `APPROX_DOGBONE_STEPPED`; `APPROX_PLATEN_FRICTION` now states that platen
+  friction is not modelled.
+- Examples use external STEP files under `examples/geometry/`
+  (`tensile_plate.step`, `compression_cylinder.step`, `bending_beam.step`), generated
+  by `tools/make_sample_geometry_noGUI.py`. `geometryFile` resolves relative to the
+  spec file. Added `tools/build_spec_gui.py` (CAE GUI script builder for file geometry).
+- Catalog scenarios / prompt / docs / user manual updated for geometry sources and
+  the new approximations; tests and `tests/cae_source_geometry.py` adapted; new
+  `tests/auto_geometry_noGUI.py` and `tests/gui_file_import.py`.
 - GitHub main `README.md` is now English; the Chinese version lives in
   `README.zh-CN.md` and is mirrored to a live desktop link for reference.
 - `README.en.md` removed (renamed to `README.md`); package includes both READMEs.

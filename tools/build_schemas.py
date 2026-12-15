@@ -76,6 +76,9 @@ def material_section():
         field("c01", "float", "C01", "C01", unit="MPa", min=0.0, max=100000,
               default=2.0,
               requiredIf={"field": "model", "equals": "hyperelastic_mooney"}),
+        field("d1", "float", "D1（0 = 完全不可压缩）", "D1 (0 = fully incompressible)",
+              unit="1/MPa", min=0.0, max=1.0, default=0.0,
+              requiredIf={"field": "model", "equals": "hyperelastic_mooney"}),
     ])
 
 
@@ -135,6 +138,47 @@ def job_section():
     ])
 
 
+def geometry_section(extra_fields):
+    """External geometry (file or an existing model part) + region choice."""
+    fields = [
+        enum("source", "几何来源", "Geometry source", [
+            ("existing", "已有模型中的部件", "Existing model part"),
+            ("file", "外部几何文件", "Geometry file"),
+        ], required=True, default="existing"),
+        field("sourceModel", "text", "源模型名", "Source model name",
+              requiredIf={"field": "source", "equals": "existing"},
+              maxLength=40, default="Model-1"),
+        field("partName", "text", "部件名", "Part name", required=True,
+              maxLength=40, default="Specimen"),
+        field("instanceName", "text", "实例名", "Instance name", required=True,
+              maxLength=40, default="Specimen-1"),
+        field("geometryFile", "text", "几何文件路径", "Geometry file path",
+              requiredIf={"field": "source", "equals": "file"}, maxLength=500,
+              help="支持 STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE；"
+                   "相对路径相对 spec.json 所在目录",
+              helpEn="STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE; "
+                     "relative paths resolve against the spec.json folder"),
+        field("scale", "float", "几何缩放系数", "Geometry scale",
+              min=0.001, max=100, default=1.0),
+        enum("selectionMode", "边界区域选择方式", "Region selection", [
+            ("auto", "按包围盒自动选择", "Auto (bounding box)"),
+            ("named", "使用已命名集合", "Named sets"),
+        ], required=True, default="auto"),
+    ]
+    fields.extend(extra_fields)
+    return section("geometry", "几何与区域", "Geometry and regions", fields)
+
+
+def named_set_fields(prefix, labels):
+    fields = []
+    for suffix, (label, label_en, default) in labels.items():
+        fields.append(field(prefix + suffix, "text", label, label_en,
+                            requiredIf={"field": "selectionMode",
+                                        "equals": "named"},
+                            maxLength=80, default=default))
+    return fields
+
+
 COMMON_CHECKS = [
     {
         "type": "less_than", "a": "step.minInc", "b": "step.initialInc",
@@ -150,7 +194,7 @@ COMMON_CHECKS = [
 
 
 def schema(schema_id, title, title_en, description, description_en,
-           specimen, boundary, checks):
+           geometry, boundary, checks):
     return {
         "schemaVersion": SCHEMA_VERSION,
         "id": schema_id,
@@ -160,29 +204,17 @@ def schema(schema_id, title, title_en, description, description_en,
         "description": description,
         "descriptionEn": description_en,
         "unitSystem": UNIT_SYSTEM,
-        "sections": [specimen, material_section(), mesh_section(),
+        "sections": [geometry, material_section(), mesh_section(),
                      step_section(), boundary, output_section(), job_section()],
         "checks": list(checks) + list(COMMON_CHECKS),
     }
 
 
 def tensile_schema():
-    specimen = section("specimen", "试样", "Specimen", [
-        enum("form", "试样形状", "Specimen form", [
-            ("dogbone", "哑铃形", "Dogbone"),
-            ("rectangular", "矩形", "Rectangular"),
-        ], required=True, default="dogbone"),
-        field("length", "float", "总长", "Overall length", unit="mm",
-              required=True, min=5, max=2000, default=115),
-        field("width", "float", "夹持段宽度", "Grip width", unit="mm",
-              required=True, min=1, max=500, default=25),
-        field("thickness", "float", "厚度", "Thickness", unit="mm",
-              required=True, min=0.1, max=100, default=4),
-        field("gaugeLength", "float", "标距长度", "Gauge length", unit="mm",
-              required=True, min=1, max=1000, default=50),
-        field("gaugeWidth", "float", "标距段宽度", "Gauge width", unit="mm",
-              required=True, min=0.1, max=500, default=6),
-    ])
+    geometry = geometry_section(named_set_fields("", {
+        "bottomSet": ("底端集合名", "Bottom set name", "Bottom"),
+        "topSet": ("顶端集合名", "Top set name", "Top"),
+    }))
     boundary = section("boundary", "边界与载荷", "Boundary and load", [
         enum("bottomCondition", "底端约束", "Bottom constraint", [
             ("encastre", "完全固定", "Encastre"),
@@ -191,29 +223,18 @@ def tensile_schema():
         field("topDisplacement", "float", "顶端位移", "Top displacement",
               unit="mm", required=True, min=1e-6, max=1000, default=5),
     ])
-    checks = [
-        {"type": "less_than", "a": "specimen.gaugeLength", "b": "specimen.length",
-         "message": "标距长度必须小于试样总长",
-         "messageEn": "Gauge length must be smaller than the overall length"},
-        {"type": "less_than", "a": "specimen.gaugeWidth", "b": "specimen.width",
-         "message": "标距段宽度必须小于夹持段宽度",
-         "messageEn": "Gauge width must be smaller than the grip width"},
-    ]
+    checks = []
     return schema("tensile_uniaxial", "单轴拉伸", "Uniaxial tension",
-                  "哑铃形或矩形试样，一端固定、另一端施加位移载荷，加载至断裂或指定位移。",
-                  "Dogbone or rectangular specimen, bottom fixed, top driven by displacement until fracture or a given displacement.",
-                  specimen, boundary, checks)
+                  "使用已有部件或外部几何文件，一端固定、另一端施加位移载荷，加载至断裂或指定位移。",
+                  "Uses an existing part or an external geometry file, bottom fixed, top driven by displacement until fracture or a given displacement.",
+                  geometry, boundary, checks)
 
 
 def compression_schema():
-    specimen = section("specimen", "试样", "Specimen", [
-        field("diameter", "float", "直径", "Diameter", unit="mm",
-              required=True, min=1, max=500, default=10),
-        field("height", "float", "高度", "Height", unit="mm",
-              required=True, min=1, max=1000, default=20),
-        field("platenFriction", "float", "压板摩擦系数", "Platen friction",
-              min=0.0, max=1.0, default=0.1),
-    ])
+    geometry = geometry_section(named_set_fields("", {
+        "bottomSet": ("底端集合名", "Bottom set name", "Bottom"),
+        "topSet": ("顶端集合名", "Top set name", "Top"),
+    }))
     boundary = section("boundary", "边界与载荷", "Boundary and load", [
         enum("bottomCondition", "底端约束", "Bottom constraint", [
             ("encastre", "完全固定", "Encastre"),
@@ -221,33 +242,33 @@ def compression_schema():
         ], required=True, default="encastre"),
         field("topDisplacement", "float", "压缩位移", "Compression displacement",
               unit="mm", required=True, min=1e-6, max=1000, default=5),
+        field("platenFriction", "float", "压板摩擦系数", "Platen friction",
+              min=0.0, max=1.0, default=0.1),
     ])
-    checks = [
-        {"type": "greater_than", "a": "specimen.height", "b": "specimen.diameter",
-         "message": "试样高度应大于直径（避免端部约束贯穿整个试样）",
-         "messageEn": "Height should exceed the diameter (avoid end effects across the whole specimen)"},
-    ]
+    checks = []
     return schema("compression_uniaxial", "单轴压缩", "Uniaxial compression",
-                  "圆柱试样置于两压板之间，下端固定、上端压缩，记录载荷-位移与横向膨胀。",
-                  "Cylindrical specimen between two platens, bottom fixed, top compressed; records load-displacement and lateral expansion.",
-                  specimen, boundary, checks)
+                  "使用已有部件或外部几何文件置于两压板之间，下端固定、上端压缩，记录载荷-位移与横向膨胀。",
+                  "Uses an existing part or an external geometry file between two platens, bottom fixed, top compressed; records load-displacement and lateral expansion.",
+                  geometry, boundary, checks)
 
 
 def bending_schema():
-    specimen = section("specimen", "试样", "Specimen", [
-        field("length", "float", "总长", "Overall length", unit="mm",
-              required=True, min=10, max=2000, default=100),
-        field("width", "float", "宽度", "Width", unit="mm",
-              required=True, min=1, max=500, default=10),
-        field("thickness", "float", "厚度", "Thickness", unit="mm",
-              required=True, min=0.1, max=100, default=4),
-        field("span", "float", "跨距", "Support span", unit="mm",
-              required=True, min=5, max=1900, default=80),
-        field("supportRadius", "float", "支撑半径", "Support radius", unit="mm",
-              min=0.1, max=100, default=5),
-        field("punchRadius", "float", "压头半径", "Punch radius", unit="mm",
-              min=0.1, max=100, default=5),
-    ])
+    geometry = geometry_section(
+        named_set_fields("", {
+            "supportLeftSet": ("左支座集合名", "Left support set name",
+                               "Support-L"),
+            "supportRightSet": ("右支座集合名", "Right support set name",
+                                "Support-R"),
+            "punchSet": ("压头集合名", "Punch set name", "Punch"),
+        }) + [
+            field("span", "float", "跨距（自动选择用）", "Support span (auto)",
+                  unit="mm", min=1, max=5000, default=60,
+                  requiredIf={"field": "selectionMode", "equals": "auto"}),
+            field("punchRadius", "float", "压头半径（自动选择用）",
+                  "Punch radius (auto)", unit="mm", min=0.05, max=500,
+                  default=5,
+                  requiredIf={"field": "selectionMode", "equals": "auto"}),
+        ])
     boundary = section("boundary", "边界与载荷", "Boundary and load", [
         enum("supportType", "支撑类型", "Support type", [
             ("rollers", "滚动支撑", "Roller supports"),
@@ -257,17 +278,14 @@ def bending_schema():
               unit="mm", required=True, min=1e-6, max=1000, default=10),
     ])
     checks = [
-        {"type": "less_than", "a": "specimen.span", "b": "specimen.length",
-         "message": "跨距必须小于试样总长",
-         "messageEn": "Support span must be smaller than the overall length"},
-        {"type": "less_than", "a": "specimen.punchRadius", "b": "specimen.span",
+        {"type": "less_than", "a": "geometry.punchRadius", "b": "geometry.span",
          "message": "压头半径必须小于跨距",
          "messageEn": "Punch radius must be smaller than the support span"},
     ]
     return schema("three_point_bending", "三点弯曲", "Three-point bending",
-                  "三点弯曲夹具下压至指定位移，用于测定弯曲模量与层间强度。",
-                  "Three-point bending fixture driven to a given displacement; used for flexural modulus and interlaminar strength.",
-                  specimen, boundary, checks)
+                  "使用已有部件或外部几何文件，在三点弯曲夹具下压至指定位移，用于测定弯曲模量与层间强度。",
+                  "Uses an existing part or an external geometry file under a three-point bending fixture driven to a given displacement; used for flexural modulus and interlaminar strength.",
+                  geometry, boundary, checks)
 
 
 def write_schema(doc):

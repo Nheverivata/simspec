@@ -266,19 +266,23 @@ def review_hints(spec, schema, lang):
     """Deterministic review hints; returns a list of localized strings."""
     zh = lang != "en"
     hints = []
-    specimen = _section_body(spec, "specimen")
+    geometry = _section_body(spec, "geometry")
     mesh = _section_body(spec, "mesh")
     step = _section_body(spec, "step")
     material = _section_body(spec, "material")
     output = _section_body(spec, "output")
+    boundary = _section_body(spec, "boundary")
 
-    gauge = specimen.get("gaugeLength")
-    size = mesh.get("elementSize")
-    if gauge and size and size / float(gauge) > 0.2:
-        hints.append("单元尺寸约为标距的 %.0f%%，建议加密到 10%% 以内以分辨应力集中。"
-                     % (100.0 * size / gauge) if zh else
-                     "Element size is %.0f%% of the gauge length; refine to below 10%% to resolve stress gradients."
-                     % (100.0 * size / gauge))
+    if geometry.get("selectionMode") == "auto":
+        hints.append("边界区域按包围盒自动选择；若几何摆放/坐标与默认假设不符，请改用已命名集合。"
+                     if zh else
+                     "Regions are picked from the bounding box; use named sets if the "
+                     "part is not aligned with the global axes.")
+    if geometry.get("source") == "file":
+        hints.append("几何文件路径相对 spec.json 所在目录解析；该模式需要 CAE 图形会话。"
+                     if zh else
+                     "Geometry file paths resolve against the spec.json folder; "
+                     "this source needs an Abaqus/CAE GUI session.")
 
     table = material.get("plasticTable")
     if isinstance(table, list) and table:
@@ -300,60 +304,57 @@ def review_hints(spec, schema, lang):
         hints.append("未开启能量输出，无法检查准静态能量比。" if zh
                      else "Energy output is off, so the quasi-static energy check is impossible.")
 
-    if step and step.get("nlgeom") is False and specimen.get("topDisplacement") and \
-            float(specimen["topDisplacement"]) > 0.1 * float(specimen.get("length") or 1):
+    displacement = boundary.get("topDisplacement")
+    if displacement is None:
+        displacement = boundary.get("punchDisplacement")
+    span = geometry.get("span")
+    if (step and step.get("nlgeom") is False and displacement and span
+            and float(displacement) > 0.1 * float(span)):
         hints.append("位移较大但未开启几何非线性。" if zh
                      else "Displacement is large but nonlinear geometry is off.")
     return hints
 
 
 def _part_bullets(spec, schema, lang):
-    """One-line part description that matches the schema's geometry family."""
+    """Describe the geometry source (existing part or external file)."""
     zh = lang != "en"
-    specimen = _section_body(spec, "specimen")
+    geometry = _section_body(spec, "geometry")
 
     def g(key):
-        value = specimen.get(key)
+        value = geometry.get(key)
         return _fmt(value) if value is not None else "—"
 
-    analysis = schema.analysis_type
-    if analysis in ("tensile_uniaxial", "tensile_strip"):
-        form_field = specimen_field(schema, "specimen", "form")
-        form = specimen.get("form")
-        if form_field:
-            head = ("形状 %s。" % _enum_label(form_field, form, lang)) if zh \
-                else ("Form %s." % _enum_label(form_field, form, lang))
-        else:
-            head = "条状试样。" if zh else "Flat strip."
-        body = ("总长 %s mm，夹持宽度 %s mm，厚度 %s mm。"
-                % (g("length"), g("width"), g("thickness"))) if zh else \
-               ("Length %s mm, width %s mm, thickness %s mm."
-                % (g("length"), g("width"), g("thickness")))
-        items = [head, body]
-        if specimen.get("gaugeLength") is not None:
-            items.append(("标距 %s mm × 宽 %s mm。" % (g("gaugeLength"), g("gaugeWidth")))
-                         if zh else
-                         ("Gauge %s mm x %s mm." % (g("gaugeLength"), g("gaugeWidth"))))
-        return items
-    if analysis == "compression_uniaxial":
-        return [("圆柱试样，直径 %s mm，高 %s mm。" if zh
-                 else "Cylinder, diameter %s mm, height %s mm.") % (g("diameter"), g("height"))]
-    if analysis == "compression_block":
-        return [("长方体试样，长 %s mm，宽 %s mm，高 %s mm。" if zh
-                 else "Block, length %s mm, width %s mm, height %s mm.")
-                % (g("length"), g("width"), g("height"))]
-    if analysis == "three_point_bending":
-        return [("矩形梁，长 %s mm，宽 %s mm，厚 %s mm，跨距 %s mm。" if zh
-                 else "Rectangular beam, length %s mm, width %s mm, thickness %s mm, span %s mm.")
-                % (g("length"), g("width"), g("thickness"), g("span"))]
-    return [("按 spec 尺寸创建实体部件。" if zh else "Create the solid part from the spec dimensions.")]
+    source_field = specimen_field(schema, "geometry", "source")
+    mode_field = specimen_field(schema, "geometry", "selectionMode")
+    selection = _enum_label(mode_field, geometry.get("selectionMode"), lang)
+    if geometry.get("source") == "file":
+        head = ("从外部几何文件导入部件 %s（缩放 %s，路径 %s）。"
+                % (g("partName"), g("scale"), g("geometryFile"))) if zh else \
+               ("Import part %s from geometry file %s (scale %s)."
+                % (g("partName"), g("geometryFile"), g("scale")))
+    else:
+        head = ("复制已有模型 %s 中的部件 %s（缩放 %s）。"
+                % (g("sourceModel"), g("partName"), g("scale"))) if zh else \
+               ("Copy part %s from existing model %s (scale %s)."
+                % (g("partName"), g("sourceModel"), g("scale")))
+    items = [head, ("装配实例 %s；边界区域选择方式：%s（%s）。"
+                    % (g("instanceName"), selection,
+                       source_field.get("id") and _enum_label(source_field, geometry.get("source"), lang)))
+             if zh else
+             ("Instance %s; region selection: %s." % (g("instanceName"), selection))]
+    if schema.analysis_type == "three_point_bending" and \
+            geometry.get("selectionMode") == "auto":
+        items.append(("自动选择跨距 %s mm、压头半径 %s mm。"
+                      % (g("span"), g("punchRadius"))) if zh else
+                     ("Auto regions use span %s mm, punch radius %s mm."
+                      % (g("span"), g("punchRadius"))))
+    return items
 
 
 def render_plan(spec, schema, lang="zh"):
     """Return the deterministic build plan (markdown)."""
     text = _t(lang)
     zh = lang != "en"
-    specimen = _section_body(spec, "specimen")
     material = _section_body(spec, "material")
     mesh = _section_body(spec, "mesh")
     step = _section_body(spec, "step")
@@ -384,11 +385,19 @@ def render_plan(spec, schema, lang="zh"):
                g(step, "maxInc"), g(step, "maxNumInc")),
             "几何非线性：%s。" % g(step, "nlgeom"),
         ]))
-        steps.append(("5. 边界与载荷", [
-            "底端：%s。" % _enum_label(specimen_field(schema, "boundary", "bottomCondition"),
-                                      boundary.get("bottomCondition"), "zh"),
-            "顶端施加位移 %s mm。" % g(boundary, "topDisplacement"),
-        ]))
+        if schema.analysis_type == "three_point_bending":
+            steps.append(("5. 边界与载荷", [
+                "支撑类型：%s。"
+                % _enum_label(specimen_field(schema, "boundary", "supportType"),
+                              boundary.get("supportType"), "zh"),
+                "压头位移 %s mm。" % g(boundary, "punchDisplacement"),
+            ]))
+        else:
+            steps.append(("5. 边界与载荷", [
+                "底端：%s。" % _enum_label(specimen_field(schema, "boundary", "bottomCondition"),
+                                          boundary.get("bottomCondition"), "zh"),
+                "顶端施加位移 %s mm。" % g(boundary, "topDisplacement"),
+            ]))
         steps.append(("6. 网格", [
             "全局单元尺寸 %s mm；单元类型 %s；沙漏控制 %s。"
             % (g(mesh, "elementSize"),
@@ -418,11 +427,19 @@ def render_plan(spec, schema, lang="zh"):
                g(step, "maxInc"), g(step, "maxNumInc")),
             "NLGEOM: %s." % g(step, "nlgeom"),
         ]))
-        steps.append(("5. Boundary and load", [
-            "Bottom: %s." % _enum_label(specimen_field(schema, "boundary", "bottomCondition"),
-                                        boundary.get("bottomCondition"), "en"),
-            "Top displacement %s mm." % g(boundary, "topDisplacement"),
-        ]))
+        if schema.analysis_type == "three_point_bending":
+            steps.append(("5. Boundary and load", [
+                "Support type: %s."
+                % _enum_label(specimen_field(schema, "boundary", "supportType"),
+                              boundary.get("supportType"), "en"),
+                "Punch displacement %s mm." % g(boundary, "punchDisplacement"),
+            ]))
+        else:
+            steps.append(("5. Boundary and load", [
+                "Bottom: %s." % _enum_label(specimen_field(schema, "boundary", "bottomCondition"),
+                                            boundary.get("bottomCondition"), "en"),
+                "Top displacement %s mm." % g(boundary, "topDisplacement"),
+            ]))
         steps.append(("6. Mesh", [
             "Global size %s mm; element %s; hourglass %s."
             % (g(mesh, "elementSize"),

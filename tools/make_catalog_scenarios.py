@@ -42,15 +42,11 @@ def tensile_strip():
     doc["analysisType"] = "tensile_strip"
     doc["title"] = "条状试样拉伸"
     doc["titleEn"] = "Strip tension"
-    doc["description"] = ("等宽矩形条状试样（无哑铃过渡），一端固支、另一端施加位移；"
+    doc["description"] = ("使用已有部件或外部几何文件（等宽条状试样），一端固支、另一端施加位移；"
                           "适合薄膜、片材、打印件的快速拉伸对比。")
-    doc["descriptionEn"] = ("Rectangular strip without dogbone shoulders, one end fixed, "
-                            "the other driven by displacement; a quick comparison for "
-                            "films, sheets and printed parts.")
-    specimen = section(doc, "specimen")
-    keep = ("length", "width", "thickness")
-    specimen["fields"] = [field for field in specimen["fields"]
-                          if field["id"] in keep]
+    doc["descriptionEn"] = ("Uses an existing part or an external geometry file of an "
+                            "equal-width strip, one end fixed, the other driven by "
+                            "displacement; a quick comparison for films, sheets and printed parts.")
     doc["checks"] = [check for check in doc["checks"]
                      if str(check.get("a", "")).startswith("step.")]
     return doc
@@ -62,20 +58,12 @@ def compression_block():
     doc["analysisType"] = "compression_block"
     doc["title"] = "块体压缩"
     doc["titleEn"] = "Block compression"
-    doc["description"] = ("长方体试样置于两平板之间压缩，底面固支、顶面施加压下位移；"
-                          "常用于泡沫、橡胶与打印件的压缩模量/屈服对比。")
-    doc["descriptionEn"] = ("Rectangular block compressed between platens, bottom fixed and "
+    doc["description"] = ("使用已有部件或外部几何文件（长方体），置于两平板之间压缩，"
+                          "底面固支、顶面施加压下位移；常用于泡沫、橡胶与打印件的压缩模量/屈服对比。")
+    doc["descriptionEn"] = ("Uses an existing part or an external geometry file of a "
+                            "rectangular block compressed between platens, bottom fixed and "
                             "top driven by displacement; a quick compression comparison for "
                             "foams, rubbers and printed parts.")
-    specimen = section(doc, "specimen")
-    specimen["fields"] = [
-        float_field("length", "长（X）", "Length (X)", "mm", default=20),
-        float_field("width", "宽（Y）", "Width (Y)", "mm", default=20),
-        float_field("height", "高（Z）", "Height (Z)", "mm", default=20),
-        {"id": "platenFriction", "type": "float", "label": "压板摩擦系数",
-         "labelEn": "Platen friction", "unit": "—", "required": True,
-         "min": 0, "max": 1, "default": 0.1},
-    ]
     doc["checks"] = [check for check in doc["checks"]
                      if str(check.get("a", "")).startswith("step.")]
     return doc
@@ -86,8 +74,8 @@ SCENARIOS = [
         "id": "tensile_uniaxial", "tier": "L1", "schema": "tensile_uniaxial",
         "executable": True, "family": "quasi_static",
         "name": {"zh": "单轴拉伸", "en": "Uniaxial tension"},
-        "summary": {"zh": "哑铃形或矩形试样，下端固支、上端位移加载，至断裂或指定位移。",
-                    "en": "Dogbone or rectangular specimen, bottom fixed, top displacement-driven."},
+        "summary": {"zh": "使用已有部件或外部几何，下端固支、上端位移加载，至断裂或指定位移。",
+                    "en": "Uses an existing part or external geometry, bottom fixed, top displacement-driven."},
         "checks": {
             "zh": ["断裂位置应落在标距段内", "弹性模量取 0.05%–0.25% 应变区间",
                    "检查夹持段是否有明显应力集中"],
@@ -100,8 +88,8 @@ SCENARIOS = [
         "id": "tensile_strip", "tier": "L1", "schema": "tensile_strip",
         "executable": True, "family": "quasi_static",
         "name": {"zh": "条状试样拉伸", "en": "Strip tension"},
-        "summary": {"zh": "等宽条状试样，适合薄膜/片材/打印件；无哑铃过渡，断裂位置更随机。",
-                    "en": "Equal-width strip for films, sheets and printed parts."},
+        "summary": {"zh": "已有部件或外部几何（等宽条状），适合薄膜/片材/打印件；断裂位置更随机。",
+                    "en": "Existing part or external geometry (equal-width strip) for films, sheets and printed parts."},
         "checks": {
             "zh": ["条状试样断在夹持根部属夹具效应，需剔除", "建议同时报名义应力-应变与原位视频",
                    "厚宽比 < 1:5 时注意平面应力假设"],
@@ -114,8 +102,8 @@ SCENARIOS = [
         "id": "compression_uniaxial", "tier": "L1", "schema": "compression_uniaxial",
         "executable": True, "family": "quasi_static",
         "name": {"zh": "单轴压缩", "en": "Uniaxial compression"},
-        "summary": {"zh": "圆柱试样置于压板间压缩，适合泡沫/橡胶/聚合物的模量与屈服对比。",
-                    "en": "Cylindrical specimen compressed between platens."},
+        "summary": {"zh": "已有部件或外部几何置于压板间压缩，适合泡沫/橡胶/聚合物的模量与屈服对比。",
+                    "en": "Existing part or external geometry compressed between platens."},
         "checks": {
             "zh": ["高度/直径 ≥ 2 以减少端部约束影响", "记录压板摩擦（有/无润滑）",
                    "泡沫需报平台应力与致密化应变"],
@@ -128,8 +116,8 @@ SCENARIOS = [
         "id": "compression_block", "tier": "L1", "schema": "compression_block",
         "executable": True, "family": "quasi_static",
         "name": {"zh": "块体压缩", "en": "Block compression"},
-        "summary": {"zh": "长方体试样压缩，几何更接近实际打印件/缓冲块。",
-                    "en": "Rectangular block compression, closer to printed or cushioning parts."},
+        "summary": {"zh": "已有部件或外部几何（长方体）压缩，几何更接近实际打印件/缓冲块。",
+                    "en": "Existing part or external geometry (block) compression, closer to printed or cushioning parts."},
         "checks": {
             "zh": ["长宽不等时注意两个方向的约束差异", "高宽比 < 1 时端部摩擦影响显著",
                    "泡沫/橡胶建议用位移控制并限制最大压缩率"],
@@ -142,8 +130,8 @@ SCENARIOS = [
         "id": "three_point_bending", "tier": "L1", "schema": "three_point_bending",
         "executable": True, "family": "quasi_static",
         "name": {"zh": "三点弯曲", "en": "Three-point bending"},
-        "summary": {"zh": "矩形梁两支点+压头，报弯曲模量与弯曲强度。",
-                    "en": "Rectangular beam on two supports with a central punch."},
+        "summary": {"zh": "已有部件或外部几何（梁）两支点+压头，报弯曲模量与弯曲强度。",
+                    "en": "Existing part or external geometry (beam) on two supports with a central punch."},
         "checks": {
             "zh": ["跨距/厚度建议 16:1（ISO 178）", "压头与支点半径会影响局部压痕",
                    "断裂后检查是否伴随层间/剪切破坏"],

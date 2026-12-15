@@ -65,21 +65,26 @@ def main():
     report = spec_mod.validate_spec(strip_spec, strip_schema)
     check("strip default spec validates", report.ok(), report.format("zh"))
     strip_plan = model_mod.build_plan(strip_spec, strip_schema)
-    part = strip_plan.ops[1]
-    check("strip part is a box", part["geometry"]["kind"] == "box",
-          part["geometry"])
-    check("strip plan has no stepped-shoulder warning",
-          not any(w.get("code") == "APPROX_DOGBONE_STEPPED"
-                  for w in strip_plan.warnings))
+    geometry_op = strip_plan.ops[1]
+    check("strip geometry copies an existing part",
+          geometry_op["op"] == "geometry"
+          and geometry_op.get("part") == "Specimen",
+          geometry_op)
+    check("strip plan has no part-generation op",
+          not any(op.get("op") == "part" for op in strip_plan.ops))
     strip_text = prompt_mod.render_plan(strip_spec, strip_schema, "zh")
-    check("strip plan never shows a gauge placeholder", "标距 —" not in strip_text)
+    check("strip plan describes copying the existing part",
+          "Specimen" in strip_text and "已有模型" in strip_text,
+          strip_text[:500])
 
     block_schema = schema_mod.load_schema("compression_block")
     block_spec = spec_mod.default_spec(block_schema)
     report = spec_mod.validate_spec(block_spec, block_schema)
     check("block default spec validates", report.ok(), report.format("zh"))
     block_plan = model_mod.build_plan(block_spec, block_schema)
-    check("block part is a box", block_plan.ops[1]["geometry"]["kind"] == "box")
+    check("block geometry op copies existing part",
+          block_plan.ops[1]["op"] == "geometry"
+          and block_plan.ops[1]["part"] == "Specimen")
     top = [op for op in block_plan.ops
            if op.get("op") == "bc" and op.get("region") == "Top"][0]
     check("block top displacement compresses", top["u3"] < 0, top["u3"])
@@ -87,7 +92,9 @@ def main():
           any(w.get("code") == "APPROX_PLATEN_FRICTION"
               for w in block_plan.warnings))
     block_text = prompt_mod.render_plan(block_spec, block_schema, "zh")
-    check("block plan describes the block", "长方体试样" in block_text, block_text[:500])
+    check("block plan describes the external geometry",
+          "Specimen" in block_text and "已有模型" in block_text,
+          block_text[:500])
 
     # --- prompt blocks ----------------------------------------------------
     tensor_schema = schema_mod.load_schema("tensile_uniaxial")

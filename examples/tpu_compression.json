@@ -7,10 +7,16 @@
     "confidence": "L1",
     "notes": []
   },
-  "specimen": {
-    "diameter": 20.0,
-    "height": 30.0,
-    "platenFriction": 0.1
+  "geometry": {
+    "source": "file",
+    "sourceModel": "Model-1",
+    "partName": "Specimen",
+    "instanceName": "Specimen-1",
+    "scale": 1.0,
+    "selectionMode": "auto",
+    "bottomSet": "Bottom",
+    "topSet": "Top",
+    "geometryFile": "geometry/compression_cylinder.step"
   },
   "material": {
     "name": "TPU",
@@ -49,7 +55,8 @@
   },
   "boundary": {
     "bottomCondition": "encastre",
-    "topDisplacement": 6.0
+    "topDisplacement": 6.0,
+    "platenFriction": 0.1
   },
   "output": {
     "fieldOutput": true,

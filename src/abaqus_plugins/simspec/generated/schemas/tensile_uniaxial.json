@@ -4,89 +4,130 @@
   "analysisType": "tensile_uniaxial",
   "title": "单轴拉伸",
   "titleEn": "Uniaxial tension",
-  "description": "哑铃形或矩形试样，一端固定、另一端施加位移载荷，加载至断裂或指定位移。",
-  "descriptionEn": "Dogbone or rectangular specimen, bottom fixed, top driven by displacement until fracture or a given displacement.",
+  "description": "使用已有部件或外部几何文件，一端固定、另一端施加位移载荷，加载至断裂或指定位移。",
+  "descriptionEn": "Uses an existing part or an external geometry file, bottom fixed, top driven by displacement until fracture or a given displacement.",
   "unitSystem": "mm-N-MPa",
   "sections": [
     {
-      "id": "specimen",
-      "title": "试样",
-      "titleEn": "Specimen",
+      "id": "geometry",
+      "title": "几何与区域",
+      "titleEn": "Geometry and regions",
       "fields": [
         {
-          "id": "form",
+          "id": "source",
           "type": "enum",
-          "label": "试样形状",
-          "labelEn": "Specimen form",
+          "label": "几何来源",
+          "labelEn": "Geometry source",
           "choices": [
             {
-              "value": "dogbone",
-              "label": "哑铃形",
-              "labelEn": "Dogbone"
+              "value": "existing",
+              "label": "已有模型中的部件",
+              "labelEn": "Existing model part"
             },
             {
-              "value": "rectangular",
-              "label": "矩形",
-              "labelEn": "Rectangular"
+              "value": "file",
+              "label": "外部几何文件",
+              "labelEn": "Geometry file"
             }
           ],
           "required": true,
-          "default": "dogbone"
+          "default": "existing"
         },
         {
-          "id": "length",
-          "type": "float",
-          "label": "总长",
-          "labelEn": "Overall length",
-          "unit": "mm",
-          "required": true,
-          "min": 5,
-          "max": 2000,
-          "default": 115
+          "id": "sourceModel",
+          "type": "text",
+          "label": "源模型名",
+          "labelEn": "Source model name",
+          "requiredIf": {
+            "field": "source",
+            "equals": "existing"
+          },
+          "maxLength": 40,
+          "default": "Model-1"
         },
         {
-          "id": "width",
-          "type": "float",
-          "label": "夹持段宽度",
-          "labelEn": "Grip width",
-          "unit": "mm",
+          "id": "partName",
+          "type": "text",
+          "label": "部件名",
+          "labelEn": "Part name",
           "required": true,
-          "min": 1,
-          "max": 500,
-          "default": 25
+          "maxLength": 40,
+          "default": "Specimen"
         },
         {
-          "id": "thickness",
-          "type": "float",
-          "label": "厚度",
-          "labelEn": "Thickness",
-          "unit": "mm",
+          "id": "instanceName",
+          "type": "text",
+          "label": "实例名",
+          "labelEn": "Instance name",
           "required": true,
-          "min": 0.1,
+          "maxLength": 40,
+          "default": "Specimen-1"
+        },
+        {
+          "id": "geometryFile",
+          "type": "text",
+          "label": "几何文件路径",
+          "labelEn": "Geometry file path",
+          "requiredIf": {
+            "field": "source",
+            "equals": "file"
+          },
+          "maxLength": 500,
+          "help": "支持 STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE；相对路径相对 spec.json 所在目录",
+          "helpEn": "STEP/IGES/ACIS/Parasolid/CATIA/SolidWorks/ProE; relative paths resolve against the spec.json folder"
+        },
+        {
+          "id": "scale",
+          "type": "float",
+          "label": "几何缩放系数",
+          "labelEn": "Geometry scale",
+          "min": 0.001,
           "max": 100,
-          "default": 4
+          "default": 1.0
         },
         {
-          "id": "gaugeLength",
-          "type": "float",
-          "label": "标距长度",
-          "labelEn": "Gauge length",
-          "unit": "mm",
+          "id": "selectionMode",
+          "type": "enum",
+          "label": "边界区域选择方式",
+          "labelEn": "Region selection",
+          "choices": [
+            {
+              "value": "auto",
+              "label": "按包围盒自动选择",
+              "labelEn": "Auto (bounding box)"
+            },
+            {
+              "value": "named",
+              "label": "使用已命名集合",
+              "labelEn": "Named sets"
+            }
+          ],
           "required": true,
-          "min": 1,
-          "max": 1000,
-          "default": 50
+          "default": "auto"
         },
         {
-          "id": "gaugeWidth",
-          "type": "float",
-          "label": "标距段宽度",
-          "labelEn": "Gauge width",
-          "unit": "mm",
-          "required": true,
-          "min": 0.1,
-          "max": 500,
-          "default": 6
+          "id": "bottomSet",
+          "type": "text",
+          "label": "底端集合名",
+          "labelEn": "Bottom set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Bottom"
+        },
+        {
+          "id": "topSet",
+          "type": "text",
+          "label": "顶端集合名",
+          "labelEn": "Top set name",
+          "requiredIf": {
+            "field": "selectionMode",
+            "equals": "named"
+          },
+          "maxLength": 80,
+          "default": "Top"
         }
       ]
     },
@@ -509,20 +550,6 @@
     }
   ],
   "checks": [
-    {
-      "type": "less_than",
-      "a": "specimen.gaugeLength",
-      "b": "specimen.length",
-      "message": "标距长度必须小于试样总长",
-      "messageEn": "Gauge length must be smaller than the overall length"
-    },
-    {
-      "type": "less_than",
-      "a": "specimen.gaugeWidth",
-      "b": "specimen.width",
-      "message": "标距段宽度必须小于夹持段宽度",
-      "messageEn": "Gauge width must be smaller than the grip width"
-    },
     {
       "type": "less_than",
       "a": "step.minInc",

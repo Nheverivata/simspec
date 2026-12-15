@@ -103,3 +103,16 @@
 
 - [x] 所有 SimSpec 菜单项折叠到单个 `Plug-ins → SimSpec` 子菜单（`SimSpec|...` 前缀），v0.12.0
 - [x] catalog 检索：`Plug-ins → SimSpec → 搜索…`（场景/材料/模型，关键词 AND + 范围过滤 + 六列表格），v0.12.0
+
+## M7 几何来源重构（2026-12-16，v0.13.0）
+
+> 用户 2026-12-15 指示：所有插件改为采用外部几何或 Abaqus 当前已建好的几何，不再生成试样几何。
+
+- [x] 5 个 L1 schema 移除 `specimen`，新增 `geometry` 段（existing/file、sourceModel/partName/instanceName、
+  geometryFile、scale、selectionMode、命名集合或 auto 包围盒；弯曲 span/punchRadius）
+- [x] `simspec_model.py`（plan v2）：geometry/region op；`APPROX_AUTO_REGIONS`；删除 `APPROX_DOGBONE_STEPPED`
+- [x] `simspec_executor.py`：复制已有部件 / 导入外部几何文件；named 集合解析；auto 区域按 cells 包围盒；分区
+- [x] prompt / catalog（12 场景）/ examples（5 份，geometry/*.step）/ 文档 / 测试全面适配
+- [x] 验证：noGUI 现有部件建模（run_cae_build 四用例通过）、existing+auto 三场景、GUI 脚本 STEP 导入
+- [x] `tools/build_spec_gui.py`（GUI 脚本会话构建入口，支持 file 几何）
+- [x] 版本 0.13.0、CHANGELOG、RELEASE_NOTES、安装打包（待提交推送）

@@ -6,42 +6,11 @@
       "op": "model"
     },
     {
-      "geometry": {
-        "gaugeLength": 50.0,
-        "gaugeWidth": 6.0,
-        "kind": "dogbone",
-        "length": 115.0,
-        "thickness": 4.0,
-        "width": 25.0
-      },
-      "name": "Specimen",
-      "op": "part"
-    },
-    {
-      "bbox": {
-        "xMax": null,
-        "xMin": null,
-        "yMax": 25.0,
-        "yMin": -25.0,
-        "zMax": 0.0001,
-        "zMin": 0.0
-      },
-      "kind": "faces",
-      "name": "Bottom",
-      "op": "part_set"
-    },
-    {
-      "bbox": {
-        "xMax": null,
-        "xMin": null,
-        "yMax": 25.0,
-        "yMin": -25.0,
-        "zMax": 4.0,
-        "zMin": 3.9999
-      },
-      "kind": "faces",
-      "name": "Top",
-      "op": "part_set"
+      "model": "Model-1",
+      "op": "geometry",
+      "part": "Specimen",
+      "scale": 1.0,
+      "source": "existing"
     },
     {
       "density": 1.24e-09,
@@ -72,6 +41,18 @@
       "instance": "Specimen-1",
       "op": "assembly",
       "part": "Specimen"
+    },
+    {
+      "mode": "named",
+      "name": "Bottom",
+      "op": "region",
+      "setName": "Bottom"
+    },
+    {
+      "mode": "named",
+      "name": "Top",
+      "op": "region",
+      "setName": "Top"
     },
     {
       "initialInc": 0.01,
@@ -118,7 +99,5 @@
       "op": "job"
     }
   ],
-  "warnings": [
-    "APPROX_DOGBONE_STEPPED"
-  ]
+  "warnings": []
 }

@@ -16,11 +16,19 @@ spec_path = os.environ["SIMSPEC_SPEC"]
 result_path = os.environ["SIMSPEC_RESULT"]
 
 sys.path.insert(0, plugin_dir)
+tests_dir = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(plugin_dir))), "tests")
+if os.path.isdir(tests_dir) and tests_dir not in sys.path:
+    sys.path.insert(0, tests_dir)
 
 payload = {"ok": False}
 try:
     import simspec_kernel_cmd
+    import cae_source_geometry
 
+    with open(spec_path, "r", encoding="utf-8") as handle:
+        spec = json.load(handle)
+    cae_source_geometry.ensure_source_geometry(spec)
     result = simspec_kernel_cmd.run(spec_path, build=True)
     payload = {
         "ok": True,

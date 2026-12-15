@@ -9,8 +9,8 @@
     "en": "Strip tension"
   },
   "summary": {
-    "zh": "等宽条状试样，适合薄膜/片材/打印件；无哑铃过渡，断裂位置更随机。",
-    "en": "Equal-width strip for films, sheets and printed parts."
+    "zh": "已有部件或外部几何（等宽条状），适合薄膜/片材/打印件；断裂位置更随机。",
+    "en": "Existing part or external geometry (equal-width strip) for films, sheets and printed parts."
   },
   "checks": {
     "zh": [

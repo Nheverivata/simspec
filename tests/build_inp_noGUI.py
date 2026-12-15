@@ -27,6 +27,10 @@ def _main():
     if not (plugin_dir and spec_path and out_path):
         return 2
     sys.path.insert(0, plugin_dir)
+    tests_dir = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(plugin_dir))), "tests")
+    if os.path.isdir(tests_dir) and tests_dir not in sys.path:
+        sys.path.insert(0, tests_dir)
 
     result = {"ok": False}
     try:
@@ -34,15 +38,18 @@ def _main():
         import simspec_model
         import simspec_schema
         import simspec_spec
+        import cae_source_geometry
 
         with open(spec_path, "r", encoding="utf-8") as handle:
             spec = json.load(handle)
+        cae_source_geometry.ensure_source_geometry(spec)
         schema = simspec_schema.load_schema(
             spec.get("analysisType") or spec.get("schema")
             or "tensile_uniaxial")
         report = simspec_spec.validate_spec(spec, schema)
         plan = simspec_model.build_plan(spec, schema)
-        simspec_executor.execute_plan(plan)
+        simspec_executor.execute_plan(
+            plan, base_dir=os.path.dirname(os.path.abspath(spec_path)))
         job_name = plan.name
         # writeInput writes <job>.inp into the current directory
         os.chdir(os.path.dirname(os.path.abspath(out_path)))

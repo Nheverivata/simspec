@@ -58,6 +58,9 @@ Get-ChildItem -Path $src -Recurse -File | Where-Object {
 Copy-Item -LiteralPath (Join-Path $root 'tools\install.ps1')      -Destination $stage -Force
 Copy-Item -LiteralPath (Join-Path $root 'tools\uninstall.ps1')    -Destination $stage -Force
 Copy-Item -LiteralPath (Join-Path $root 'tools\set_data_root.ps1') -Destination $stage -Force
+$stageTools = Join-Path $stage 'tools'
+New-Item -ItemType Directory -Force -Path $stageTools | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'tools\build_spec_gui.py') -Destination $stageTools -Force
 
 # 3) documents and examples
 foreach ($name in @('README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE')) {
@@ -79,6 +82,7 @@ $docFiles | ForEach-Object {
 $examplesDest = Join-Path $stage 'examples'
 New-Item -ItemType Directory -Force -Path $examplesDest | Out-Null
 Copy-Item -Path (Join-Path $root 'examples\*.json') -Destination $examplesDest -Force
+Copy-Item -Path (Join-Path $root 'examples\geometry') -Destination $examplesDest -Recurse -Force
 
 # 4) zip
 if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }

@@ -17,9 +17,11 @@ def valid_spec():
         "analysisType": "tensile_uniaxial",
         "unitSystem": "mm-N-MPa",
         "meta": {"title": "PLA 拉伸", "confidence": "L1", "notes": []},
-        "specimen": {
-            "form": "dogbone", "length": 115, "width": 25, "thickness": 4,
-            "gaugeLength": 50, "gaugeWidth": 6,
+        "geometry": {
+            "source": "existing", "sourceModel": "Model-1",
+            "partName": "Specimen", "instanceName": "Specimen-1",
+            "scale": 1.0, "selectionMode": "named",
+            "bottomSet": "Bottom", "topSet": "Top",
         },
         "material": {
             "name": "PLA", "model": "isotropic_plastic", "density": 1.24e-9,
@@ -44,7 +46,12 @@ def compression_spec():
         "analysisType": "compression_uniaxial",
         "unitSystem": "mm-N-MPa",
         "meta": {"title": "PLA 压缩", "confidence": "L1", "notes": []},
-        "specimen": {"diameter": 20, "height": 30, "platenFriction": 0.1},
+        "geometry": {
+            "source": "existing", "sourceModel": "Model-1",
+            "partName": "Specimen", "instanceName": "Specimen-1",
+            "scale": 1.0, "selectionMode": "named",
+            "bottomSet": "Bottom", "topSet": "Top",
+        },
         "material": {
             "name": "PLA", "model": "isotropic_plastic", "density": 1.24e-9,
             "youngsModulus": 3500, "poissonRatio": 0.35, "yieldStrength": 60,
@@ -56,7 +63,8 @@ def compression_spec():
             "type": "static_general", "timePeriod": 1.0, "initialInc": 0.01,
             "minInc": 1e-8, "maxInc": 0.1, "maxNumInc": 10000, "nlgeom": True,
         },
-        "boundary": {"bottomCondition": "encastre", "topDisplacement": 3},
+        "boundary": {"bottomCondition": "encastre", "topDisplacement": 3,
+                     "platenFriction": 0.1},
         "output": {"fieldOutput": True, "historyOutput": True, "energy": True},
         "job": {"name": "SimSpec-2", "cpus": 4, "memoryPercent": 80},
     }
@@ -69,8 +77,13 @@ def bending_spec():
         "analysisType": "three_point_bending",
         "unitSystem": "mm-N-MPa",
         "meta": {"title": "PLA 三点弯", "confidence": "L1", "notes": []},
-        "specimen": {"length": 100, "width": 10, "thickness": 4, "span": 60,
-                     "supportRadius": 5, "punchRadius": 5},
+        "geometry": {
+            "source": "existing", "sourceModel": "Model-1",
+            "partName": "Specimen", "instanceName": "Specimen-1",
+            "scale": 1.0, "selectionMode": "named",
+            "supportLeftSet": "Support-L", "supportRightSet": "Support-R",
+            "punchSet": "Punch",
+        },
         "material": {
             "name": "PLA", "model": "isotropic_plastic", "density": 1.24e-9,
             "youngsModulus": 3500, "poissonRatio": 0.35, "yieldStrength": 60,

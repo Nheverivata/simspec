@@ -9,8 +9,8 @@
     "en": "Block compression"
   },
   "summary": {
-    "zh": "长方体试样压缩，几何更接近实际打印件/缓冲块。",
-    "en": "Rectangular block compression, closer to printed or cushioning parts."
+    "zh": "已有部件或外部几何（长方体）压缩，几何更接近实际打印件/缓冲块。",
+    "en": "Existing part or external geometry (block) compression, closer to printed or cushioning parts."
   },
   "checks": {
     "zh": [

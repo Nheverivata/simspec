@@ -34,7 +34,7 @@ def main():
     check("prompt contains unit system", "mm-N-MPa" in text)
     check("prompt contains material name", "PLA" in text)
     check("prompt renders modulus value", "| 弹性模量 | 3500 | MPa |" in text, text[:2000])
-    check("prompt renders enum label", "哑铃形" in text)
+    check("prompt renders enum label", "已有模型中的部件" in text)
     check("prompt renders plasticity sub-table", "| 60 | 0 |" in text)
     check("prompt reports no validation problems", "无问题" in text)
     check("prompt lists acceptance criteria", "## 验收判据" in text)
@@ -50,20 +50,20 @@ def main():
     check("english prompt title",
           "# Simulation specification: Uniaxial tension" in text_en)
     check("english prompt has validation section", "## Validation" in text_en)
-    check("english prompt translates enum label", "Dogbone" in text_en)
+    check("english prompt translates enum label", "Existing model part" in text_en)
 
     plan_en = prompt_mod.render_plan(spec, schema, "en")
     check("english plan title", "# Build plan: Uniaxial tension" in plan_en)
     check("english plan section", "## 1. Part" in plan_en and "## 8. Job" in plan_en)
 
-    # Coarse mesh triggers a review hint.
+    # Auto region picking triggers a review hint (geometry source now external).
     coarse = fixtures.valid_spec()
-    coarse["mesh"]["elementSize"] = 15.0
+    coarse["geometry"]["selectionMode"] = "auto"
     hints = prompt_mod.review_hints(coarse, schema, "zh")
-    check("coarse mesh produces refinement hint",
-          any("加密" in hint for hint in hints), hints)
+    check("auto regions produce a review hint",
+          any("包围盒" in hint for hint in hints), hints)
     coarse_text = prompt_mod.render_prompt(coarse, schema, "zh")
-    check("hint appears in prompt", "加密" in coarse_text)
+    check("hint appears in prompt", "包围盒" in coarse_text)
 
     # Non-monotonic plasticity table triggers a hint, not an error.
     bad_table = fixtures.valid_spec()

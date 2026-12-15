@@ -7,13 +7,19 @@
     "confidence": "L1",
     "notes": []
   },
-  "specimen": {
-    "length": 100,
-    "width": 10,
-    "thickness": 4,
-    "span": 60.0,
-    "supportRadius": 5,
-    "punchRadius": 5
+  "geometry": {
+    "source": "file",
+    "sourceModel": "Model-1",
+    "partName": "Specimen",
+    "instanceName": "Specimen-1",
+    "scale": 1.0,
+    "selectionMode": "auto",
+    "supportLeftSet": "Support-L",
+    "supportRightSet": "Support-R",
+    "punchSet": "Punch",
+    "span": 60,
+    "punchRadius": 5,
+    "geometryFile": "geometry/bending_beam.step"
   },
   "material": {
     "name": "PLA",

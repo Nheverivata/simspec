@@ -87,14 +87,16 @@ def main():
           isinstance(nlgeom.widget, abaqusGui.FXCheckButton))
     check("bool field starts checked", nlgeom.widget.getCheck() == 1)
 
-    form_control = controls[("specimen", "form")]
+    source_control = controls[("geometry", "source")]
     check("enum field uses AFXComboBox",
-          isinstance(form_control.widget, abaqusGui.AFXComboBox))
+          isinstance(source_control.widget, abaqusGui.AFXComboBox))
     check("enum combo lists translated choices",
-          form_control.widget.items == [u"哑铃形", u"矩形"], form_control.widget.items)
+          source_control.widget.items == [u"已有模型中的部件", u"外部几何文件"],
+          source_control.widget.items)
     check("enum combo starts on the spec value",
-          form_control.widget.getItemText(form_control.widget.getCurrentItem()) == u"哑铃形",
-          form_control.widget.getCurrentItem())
+          source_control.widget.getItemText(source_control.widget.getCurrentItem())
+          == u"已有模型中的部件",
+          source_control.widget.getCurrentItem())
 
     table = controls[("material", "plasticTable")]
     check("table field preserves rows", table.get() == [[60.0, 0.0], [65.0, 0.01]])
@@ -104,7 +106,7 @@ def main():
     modulus.widget.setText("210000")
     cpus.widget.setText("8")
     nlgeom.widget.setCheck(0)
-    form_control.widget.setCurrentItem(u"矩形")
+    source_control.widget.setCurrentItem(u"外部几何文件")
 
     renderer.apply_to(spec)
     check("text value round-trips", spec["material"]["name"] == "PLA-X",
@@ -116,8 +118,8 @@ def main():
           spec["job"]["cpus"] == 8 and isinstance(spec["job"]["cpus"], int))
     check("bool value round-trips", spec["step"]["nlgeom"] is False,
           spec["step"]["nlgeom"])
-    check("enum value maps back to its code", spec["specimen"]["form"] == "rectangular",
-          spec["specimen"]["form"])
+    check("enum value maps back to its code", spec["geometry"]["source"] == "file",
+          spec["geometry"]["source"])
     check("table rows survive apply", spec["material"]["plasticTable"] == [[60.0, 0.0], [65.0, 0.01]])
 
     # Untouched spec reproduces its own values.
@@ -128,15 +130,16 @@ def main():
     check("untouched spec keeps its values",
           fresh["material"]["youngsModulus"] == 3500
           and fresh["job"]["name"] == "SimSpec-1"
-          and fresh["specimen"]["form"] == "dogbone")
+          and fresh["geometry"]["source"] == "existing")
 
     check("english labels are used", "Young's modulus" in
           controls2[("material", "youngsModulus")].widget.labelText,
           controls2[("material", "youngsModulus")].widget.labelText)
     check("english enum labels are used",
-          controls2[("specimen", "form")].widget.getItemText(
-              controls2[("specimen", "form")].widget.getCurrentItem()) == "Dogbone",
-          controls2[("specimen", "form")].widget.getCurrentItem())
+          controls2[("geometry", "source")].widget.getItemText(
+              controls2[("geometry", "source")].widget.getCurrentItem())
+          == "Existing model part",
+          controls2[("geometry", "source")].widget.getCurrentItem())
 
     try:
         renderer_mod.create_control(FakeForm(), FakeParent(),

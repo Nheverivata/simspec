@@ -3,7 +3,56 @@
 > **每次收工必须更新**：完成 / 未完成 / 下一步 / 坑。新会话从这里开始读。
 > 详细历史见 `git log`；文档变更见 `CHANGELOG.md`。
 
-## 当前状态（2026-12-15 17:05）
+## 当前状态（2026-12-16 02:35）
+
+阶段：**v0.13.0 几何来源重构完成（全部 L1 场景改用外部几何/已有部件）**。
+
+- 用户指示（2026-12-15）：所有插件改为采用外部几何或 Abaqus 当前已建好的几何，不再生成试样几何。
+- schema（`tools/build_schemas.py` 生成 5 个 L1 schema）：移除 `specimen` 段，新增 `geometry`（几何与区域）段：
+  `source`（existing/file）、`sourceModel`、`partName`、`instanceName`、`geometryFile`、`scale`（0.001–100）、
+  `selectionMode`（named/auto）、拉伸/压缩 `bottomSet`/`topSet`、弯曲 `supportLeftSet`/`supportRightSet`/`punchSet`、
+  弯曲 `span` 与 `punchRadius`（auto 时必填）。边界条件字段保持在 `boundary` 段；`material.d1` 回补。
+- `simspec_model.py`（MODEL_PLAN_VERSION=2）：op 词表改为 geometry/region/partition 等；existing 生成
+  `{"op":"geometry","source":"existing","model":...,"part":...}`（可带 scale），file 生成
+  `{"op":"geometry","source":"file","part":...,"scale":...}`；区域命名集合或包围盒自动选择
+  （face_extreme / face_band_x / edge_at_x）。近似项新增 `APPROX_AUTO_REGIONS`，删除 `APPROX_DOGBONE_STEPPED`。
+- `simspec_executor.py`：新增 `_create_geometry`（existing 复制源模型部件，file 用 `mdb.openStep/openIges/openSat/...`）、
+  `_partition`（按相对包围盒中心的 x 平面分区）、`_create_region`（named 解析 instance/rootAssembly/part.sets；auto 按
+  cells 包围盒 getByBoundingBox 建 `SimSpec_*` 集合）、`_part_bounds` 用 `part.cells.getBoundingBox()`；
+  file 导入在 noGUI 会话会报明确错误（`mdb.openStep` 只在 CAE GUI 存在）。
+- `simspec_prompt.py`：part/geometry 描述改为几何来源、区域选择与近似提示；review_hints 去掉标距逻辑，
+  增加 auto 区域提醒与网格/材料提示；`render_plan` 仍按 geometry/material/region/step/bc/mesh/job 生成步骤。
+- `tools/build_schemas.py`、`tools/make_catalog_scenarios.py` 更新并重生成 5 个 schema + 12 条场景 catalog
+  （条状拉伸/块体压缩为同名场景的几何变体，不再包含 specimen 字段）；`tools/make_examples.py` 生成 5 份示例，
+  `geometry.source="file"`、`geometryFile` 指向 `geometry/*.step`；示例几何文件由
+  `tools/make_sample_geometry_noGUI.py` 生成到 `examples/geometry/`：
+  `tensile_plate.step`、`compression_cylinder.step`、`bending_beam.step`。
+- 新增 `tools/build_spec_gui.py`：环境变量 SIMSPEC_SPEC 指定 spec，在 CAE GUI 脚本会话中运行
+  `simspec_kernel_cmd.run(spec, build=True)`（外部几何文件必须此路径），结果写 `<spec>.build_result.json`。
+- 测试：`tests/cae_source_geometry.py` 辅助在 CAE 内创建源部件/命名集合/分区；`tests/build_inp_noGUI.py`、
+  `tests/build_via_kernel_noGUI.py`、`tests/rebuild_noGUI.py`、`tests/status_roundtrip_noGUI.py`、
+  `tests/run_cae_build.ps1` 已适配几何来源；新增 `tests/auto_geometry_noGUI.py`（existing + auto 三场景，
+  ops 13/13/16，inp 均生成）与 `tests/gui_file_import.py`（GUI 脚本模式，STEP 导入 + auto 区域，ok=true）。
+- 已通过：纯 Python 16 个测试文件全部通过（含 smoke、spec、prompt、model_ops、catalog、form_renderer、
+  kernel_cmd、search、search_gui、gui_strings、i18n_console、config、output、job、scaffold、registration_stub），
+  `inp_snapshot.py --update` 已更新 3 个快照；`run_cae_build.ps1` 四用例通过（noGUI）；`auto_geometry_noGUI.py`
+  三场景通过；`gui_file_import.py` 通过（结果 ok=true, errors=0）。
+- 文档：README.md / README.zh-CN.md / docs/使用手册.md 已改几何来源与 v0.13.0；CHANGELOG 0.13.0；
+  ROADMAP 新增 M7 几何来源重构为完成；PROGRESS 本段；RELEASE_NOTES 待更新；市场描述/市场文案待补几何说明。
+- 临时探针已清理：`probe_geom_tmp.*`、`probe_gui.*`、`temp-conrod-new.sat`、`tools/probe_h.*`、
+  `tests/auto_geometry_result.json`、`tests/gui_file_import_result.json`。
+- 已完成：版本 0.13.0 写入 `simspec_meta.py`；RELEASE_NOTES/市场文案/市场描述已更新；全量纯 Python 测试 16 文件
+  通过；`tests\test_installed_copy.py` 7/7；`tools\install.ps1` 已安装 0.13.0（旧版备份
+  `simspec_backups\simspec.bak-20261216-022807`）；`tools\package.ps1` 已生成 `dist\simspec-0.13.0.zip`
+  （159701 B，含 `examples\geometry\*.step`、`tools\build_spec_gui.py`；package.ps1 已补拷这两个目录）；
+  `tools\build_spec_gui.py` 在 GUI 脚本会话实测 `ok=true`（tests\build\gui_tool 临时目录，已清）；
+  已提交 `v0.13.0: geometry from existing model part or external geometry file`（hash 见 git log），tag `v0.13.0`。
+- 推送未成功：`git push origin master --tags` 两次（普通 + HTTP/1.1）均报 `Failed to connect to github.com:443`，
+  待网络恢复后重试；尚未在 GitHub 建 v0.13.0 Release。
+- 下一步：重试推送并发布 v0.13.0 Release；向用户汇报（几何来源二选一、示例 STEP、外部文件需 CAE GUI、
+  auto 区域为近似项）。
+
+## 历史状态（2026-12-15 17:05）
 
 阶段：**v0.12.1 用户真机验收通过**。
 

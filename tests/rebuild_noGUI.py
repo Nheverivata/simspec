@@ -16,11 +16,17 @@ import tempfile
 
 repo = os.environ["SIMSPEC_REPO"]
 sys.path.insert(0, os.path.join(repo, "src", "abaqus_plugins", "simspec"))
+sys.path.insert(0, os.path.join(repo, "tests"))
 
-spec_src = os.path.join(repo, "examples", "pla_tensile.json")
+import fixtures  # noqa: E402
+import cae_source_geometry  # noqa: E402
+
 work = tempfile.mkdtemp(prefix="simspec_rebuild_")
 spec_path = os.path.join(work, "pla_tensile.json")
-shutil.copyfile(spec_src, spec_path)
+spec = fixtures.valid_spec()
+cae_source_geometry.ensure_source_geometry(spec)
+with open(spec_path, "w", encoding="utf-8") as handle:
+    json.dump(spec, handle, ensure_ascii=False, indent=2)
 
 result = {"ok": False, "runs": 0}
 try:

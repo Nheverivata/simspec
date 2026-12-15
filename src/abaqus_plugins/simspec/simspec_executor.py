@@ -4,7 +4,13 @@ This module imports ``abaqus``/``abaqusConstants`` at import time, so it can
 only be used inside the CAE kernel (GUI plug-in command or ``abaqus cae``
 script).  All geometry decisions live in ``simspec_model``; this file is a
 thin, deliberately boring translator from ops to the CAE API.
+
+Geometry is never created here: the plan's ``geometry`` op copies an existing
+part (from another model) or imports an external CAD file.  Regions for BCs
+are resolved from named sets or selected from the part bounding box.
 """
+
+import os
 
 from abaqus import mdb
 from abaqusConstants import (
@@ -24,35 +30,58 @@ _ELEMENT_CODES = {
 }
 _HOURGLASS = {"enhanced": ENHANCED, "stiffness": STIFFNESS, "viscous": VISCOUS}
 
+#: Extension -> mdb geometry-import command.
+_IMPORTERS = {
+    ".stp": "openStep", ".step": "openStep",
+    ".igs": "openIges", ".iges": "openIges",
+    ".sat": "openAcis", ".acis": "openAcis",
+    ".x_t": "openParasolid", ".x_b": "openParasolid",
+    ".catpart": "openCatia", ".catproduct": "openCatia",
+    ".sldprt": "openSolidworks", ".sldasm": "openSolidworks",
+    ".prt": "openProE",
+    ".vda": "openVda",
+    ".enf": "openEnf",
+}
+
 
 class ExecutionError(Exception):
     """Raised when a plan op cannot be executed in CAE."""
 
 
-def execute_plan(plan):
+def execute_plan(plan, base_dir=None):
     """Create the model described by ``plan``; returns a small result dict.
 
     Re-running a build in the same CAE session is supported: jobs that point
     at this model are deleted first (Abaqus refuses to delete a model that a
-    job still references), then the model itself is recreated.
+    job still references), then the model itself is recreated.  A geometry
+    source pointing at this same model name is refused, so the existing model
+    is never destroyed before it was copied.
     """
     model_name = plan.name
+    source_model = _existing_source_model(plan)
+    if source_model == model_name:
+        raise ExecutionError(
+            "sourceModel must differ from the job/model name %r; "
+            "copy from another model so the source is not overwritten"
+            % model_name)
     _discard_jobs(plan)
     if model_name in mdb.models:
         del mdb.models[model_name]
     model = mdb.Model(name=model_name)
 
-    state = {"model": model, "part": None, "instance": None, "step": None}
+    state = {"model": model, "part": None, "instance": None, "step": None,
+             "regions": {}}
     for op in plan.ops:
         action = op.get("op")
         if action == "model":
             continue  # the model is created above
-        elif action == "part":
-            state["part"] = _create_part(model, op)
+        elif action == "geometry":
+            state["part"] = _create_geometry(model, op, base_dir)
         elif action == "partition":
-            _partition(model, state["part"], op)
-        elif action == "part_set":
-            _create_part_set(state["part"], op)
+            _partition(state["part"], op)
+        elif action == "region":
+            state["regions"][op["name"]] = _create_region(
+                model, state["instance"], state["part"], op)
         elif action == "material":
             _create_material(model, op)
         elif action == "section":
@@ -62,7 +91,7 @@ def execute_plan(plan):
         elif action == "step":
             state["step"] = _create_step(model, op)
         elif action == "bc":
-            _create_bc(model, state["instance"], op)
+            _create_bc(model, state["regions"], op)
         elif action == "mesh":
             _mesh_part(state["part"], op)
         elif action == "output":
@@ -86,84 +115,226 @@ def write_inp(model_name, job_name, wait=False):
 
 
 # --------------------------------------------------------------------------
-# ops
+# geometry
 # --------------------------------------------------------------------------
 
-def _create_part(model, op):
-    geometry = op["geometry"]
-    kind = geometry["kind"]
-    sketch = model.ConstrainedSketch(name="__simspec_profile__", sheetSize=500.0)
-    try:
-        if kind == "box":
-            length = float(geometry["length"])
-            width = float(geometry["width"])
-            sketch.rectangle(point1=(-length / 2.0, -width / 2.0),
-                             point2=(length / 2.0, width / 2.0))
-            depth = float(geometry["thickness"])
-        elif kind == "cylinder":
-            radius = float(geometry["diameter"]) / 2.0
-            sketch.CircleByCenterPerimeter(center=(0.0, 0.0),
-                                           point1=(radius, 0.0))
-            depth = float(geometry["height"])
-        elif kind == "dogbone":
-            length = float(geometry["length"])
-            width = float(geometry["width"])
-            gauge_length = float(geometry["gaugeLength"])
-            gauge_width = float(geometry["gaugeWidth"])
-            points = [
-                (-length / 2.0, -width / 2.0),
-                (length / 2.0, -width / 2.0),
-                (length / 2.0, width / 2.0),
-                (gauge_length / 2.0, width / 2.0),
-                (gauge_length / 2.0, gauge_width / 2.0),
-                (-gauge_length / 2.0, gauge_width / 2.0),
-                (-gauge_length / 2.0, width / 2.0),
-                (-length / 2.0, width / 2.0),
-            ]
-            for index, point in enumerate(points):
-                sketch.Line(point1=point, point2=points[(index + 1) % len(points)])
-            depth = float(geometry["thickness"])
-        else:
-            raise ExecutionError("unknown geometry kind %r" % kind)
+def _existing_source_model(plan):
+    for op in plan.ops:
+        if op.get("op") == "geometry" and op.get("source", "existing") == "existing":
+            return op.get("model")
+    return None
 
-        part = model.Part(name=op["name"], dimensionality=THREE_D,
-                          type=DEFORMABLE_BODY)
-        part.BaseSolidExtrude(sketch=sketch, depth=depth)
-    finally:
-        if "__simspec_profile__" in model.sketches:
-            del model.sketches["__simspec_profile__"]
+
+def _create_geometry(model, op, base_dir):
+    source = op.get("source", "existing")
+    name = op.get("part") or "Specimen"
+    scale = float(op.get("scale", 1.0))
+    if source == "existing":
+        part = _copy_existing_part(model, op, name, scale)
+    elif source == "file":
+        part = _import_geometry_file(model, op, name, scale, base_dir)
+    else:
+        raise ExecutionError("unsupported geometry source %r" % source)
+    _clear_part_assignments(part)
+    if len(part.cells) == 0:
+        raise ExecutionError(
+            "part %r has no solid cells; SimSpec needs a solid part" % name)
     return part
 
 
-def _partition(model, part, op):
+def _copy_existing_part(model, op, name, scale):
+    source_model_name = op.get("model") or "Model-1"
+    if source_model_name not in mdb.models:
+        raise ExecutionError("source model %r not found in mdb.models"
+                             % source_model_name)
+    source_model = mdb.models[source_model_name]
+    if name not in source_model.parts:
+        raise ExecutionError("part %r not found in model %r (available: %s)"
+                             % (name, source_model_name,
+                                ", ".join(sorted(source_model.parts.keys()))))
+    source_part = source_model.parts[name]
+    try:
+        part = model.Part(name=name, objectToCopy=source_part, scale=scale)
+    except Exception as exc:
+        raise ExecutionError("cannot copy part %r from model %r: %s"
+                             % (name, source_model_name, exc))
+    return part
+
+
+def _import_geometry_file(model, op, name, scale, base_dir):
+    file_path = op.get("file") or ""
+    if not file_path:
+        raise ExecutionError("geometryFile is empty for geometry source 'file'")
+    if not os.path.isabs(file_path):
+        base = base_dir if base_dir else os.getcwd()
+        file_path = os.path.join(base, file_path)
+    file_path = os.path.normpath(file_path)
+    if not os.path.exists(file_path):
+        raise ExecutionError("geometry file not found: %s" % file_path)
+
+    extension = os.path.splitext(file_path)[1].lower()
+    importer_name = _IMPORTERS.get(extension)
+    if importer_name is None:
+        raise ExecutionError(
+            "unsupported geometry file type %r (supported: %s)"
+            % (extension, ", ".join(sorted(_IMPORTERS))))
+    importer = getattr(mdb, importer_name, None)
+    if importer is None:
+        raise ExecutionError(
+            "geometry import command %s is unavailable in this Abaqus "
+            "session; run the build from the Abaqus/CAE GUI" % importer_name)
+    gf = importer(fileName=file_path)
+    try:
+        part = model.PartFromGeometryFile(
+            name=name, geometryFile=gf, dimensionality=THREE_D,
+            type=DEFORMABLE_BODY, scale=scale)
+    except Exception as exc:
+        raise ExecutionError("cannot import geometry file %r: %s"
+                             % (file_path, exc))
+    return part
+
+
+def _clear_part_assignments(part):
+    """Drop section assignments and mesh carried over by a copied part."""
+    while len(part.sectionAssignments) > 0:
+        del part.sectionAssignments[0]
+    try:
+        if len(part.nodes) > 0 or len(part.elements) > 0:
+            part.deleteMesh()
+    except Exception:
+        pass
+
+
+# --------------------------------------------------------------------------
+# partition and regions
+# --------------------------------------------------------------------------
+
+def _part_bounds(part):
+    # ``part.vertices`` only holds corner points; a cylinder would give a
+    # degenerate box.  The cells collection knows the real solid extent.
+    bbox = part.cells.getBoundingBox()
+    low = [float(v) for v in bbox["low"]]
+    high = [float(v) for v in bbox["high"]]
+    return low, high
+
+
+def _partition(part, op):
     axis = op.get("axis", "x")
     if axis != "x":
         raise ExecutionError("only x-axis partitions are supported")
-    for offset in op.get("planes", []):
+    low, high = _part_bounds(part)
+    center = (low[0] + high[0]) / 2.0
+    half = (high[0] - low[0]) / 2.0
+    tolerance = max(1e-6, half * 1e-6)
+    for offset in op.get("planesFromCenter", []):
+        coordinate = center + float(offset)
+        if (coordinate <= low[0] + tolerance
+                or coordinate >= high[0] - tolerance):
+            raise ExecutionError(
+                "partition plane at x=%g is outside the part bounds [%g, %g]"
+                % (coordinate, low[0], high[0]))
         feature = part.DatumPlaneByPrincipalPlane(principalPlane=YZPLANE,
-                                                  offset=float(offset))
+                                                  offset=coordinate)
         part.PartitionCellByDatumPlane(datumPlane=part.datums[feature.id],
                                        cells=part.cells)
 
 
-def _create_part_set(part, op):
-    kwargs = {key: float(value) for key, value in op["bbox"].items()
-              if value is not None}
-    if op["kind"] == "faces":
-        region = part.faces.getByBoundingBox(**kwargs)
-        if not region:
-            raise ExecutionError("set %r selected no faces (%s)"
-                                 % (op["name"], kwargs))
-        part.Set(name=op["name"], faces=region)
-    elif op["kind"] == "edges":
-        region = part.edges.getByBoundingBox(**kwargs)
-        if not region:
-            raise ExecutionError("set %r selected no edges (%s)"
-                                 % (op["name"], kwargs))
-        part.Set(name=op["name"], edges=region)
-    else:
-        raise ExecutionError("unknown set kind %r" % op["kind"])
+def _named_region(model, instance, part, set_name):
+    for label, container in (("instance", instance.sets),
+                             ("assembly", model.rootAssembly.sets),
+                             ("part", part.sets)):
+        if set_name in container:
+            return container[set_name]
+    available = sorted(set(
+        list(instance.sets.keys()) + list(model.rootAssembly.sets.keys())
+        + list(part.sets.keys())))
+    raise ExecutionError(
+        "named set %r not found on instance/assembly/part (available: %s)"
+        % (set_name, ", ".join(available) if available else "none"))
 
+
+def _create_region(model, instance, part, op):
+    if op.get("mode", "auto") == "named":
+        return _named_region(model, instance, part, op["setName"])
+    selector = op.get("selector") or {}
+    kind = selector.get("kind")
+    bounds = _bounds_for_selector(part, selector)
+    if kind in ("face_extreme", "face_band_x"):
+        regions = instance.faces.getByBoundingBox(**bounds)
+        member = "faces"
+    elif kind == "edge_at_x":
+        regions = instance.edges.getByBoundingBox(**bounds)
+        member = "edges"
+    else:
+        raise ExecutionError("unknown region selector %r" % kind)
+    if not regions:
+        raise ExecutionError(
+            "auto region %r selected no %s (selector=%r, bounds=%r)"
+            % (op["name"], member, selector, bounds))
+    kwargs = {member: regions}
+    return model.rootAssembly.Set(name="SimSpec_" + _safe_name(op["name"]),
+                                  **kwargs)
+
+
+def _safe_name(name):
+    return "".join(ch if ch.isalnum() or ch == "_" else "_"
+                   for ch in str(name))
+
+
+def _bounds_for_selector(part, selector):
+    low, high = _part_bounds(part)
+    extent = max(high[i] - low[i] for i in range(3))
+    eps = max(1e-4, extent * 1e-4)
+    axis_name = selector.get("axis", "z")
+    axis = {"x": 0, "y": 1, "z": 2}.get(axis_name)
+    if axis is None:
+        raise ExecutionError("unknown axis %r" % axis_name)
+    bounds = {
+        "xMin": low[0] - eps, "xMax": high[0] + eps,
+        "yMin": low[1] - eps, "yMax": high[1] + eps,
+        "zMin": low[2] - eps, "zMax": high[2] + eps,
+    }
+    keys = ("xMin", "xMax", "yMin", "yMax", "zMin", "zMax")
+    kind = selector.get("kind")
+    if kind == "face_extreme":
+        side = selector.get("side", "min")
+        if side == "min":
+            bounds[keys[axis * 2]] = low[axis] - eps
+            bounds[keys[axis * 2 + 1]] = low[axis] + eps
+        else:
+            bounds[keys[axis * 2]] = high[axis] - eps
+            bounds[keys[axis * 2 + 1]] = high[axis] + eps
+    elif kind == "face_band_x":
+        center = (low[0] + high[0]) / 2.0 + float(
+            selector.get("centerOffset", 0.0))
+        half_width = float(selector.get("halfWidth", 0.0))
+        bounds["xMin"] = center - half_width
+        bounds["xMax"] = center + half_width
+        side = selector.get("side", "max")
+        if side == "min":
+            bounds["zMin"] = low[2] - eps
+            bounds["zMax"] = low[2] + eps
+        else:
+            bounds["zMin"] = high[2] - eps
+            bounds["zMax"] = high[2] + eps
+    elif kind == "edge_at_x":
+        center = (low[0] + high[0]) / 2.0 + float(
+            selector.get("offset", 0.0))
+        bounds["xMin"] = center - eps
+        bounds["xMax"] = center + eps
+        side = selector.get("side", "min")
+        if side == "min":
+            bounds["zMin"] = low[2] - eps
+            bounds["zMax"] = low[2] + eps
+        else:
+            bounds["zMin"] = high[2] - eps
+            bounds["zMax"] = high[2] + eps
+    return bounds
+
+
+# --------------------------------------------------------------------------
+# ops
+# --------------------------------------------------------------------------
 
 def _create_material(model, op):
     material = model.Material(name=op["name"])
@@ -215,8 +386,11 @@ def _create_step(model, op):
     return op["name"]
 
 
-def _create_bc(model, instance, op):
-    region = instance.sets[op["region"]]
+def _create_bc(model, regions, op):
+    if op["region"] not in regions:
+        raise ExecutionError("BC %r references unknown region %r"
+                             % (op["name"], op["region"]))
+    region = regions[op["region"]]
     bc_type = op["type"]
     if bc_type == "encastre":
         model.EncastreBC(name=op["name"], createStepName=op["step"],
@@ -232,6 +406,9 @@ def _create_bc(model, instance, op):
 
 
 def _mesh_part(part, op):
+    if len(part.cells) == 0:
+        raise ExecutionError("cannot mesh part %r without solid cells"
+                             % part.name)
     part.seedPart(size=op["elementSize"], deviationFactor=0.1,
                   minSizeFactor=0.1)
     code = _ELEMENT_CODES.get(op["elementType"])

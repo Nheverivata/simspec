@@ -5,6 +5,11 @@ The plan is plain data (a list of ``op`` dicts).  Two consumers share it:
 tests assert on the ops without needing CAE.  Keeping the geometry decisions
 here means the GUI, the kernel command and the tests cannot drift apart.
 
+Geometry is never generated: the model is built either from an external CAD
+file (STEP/IGES/ACIS/Parasolid/...) or from a part that already exists in
+another model loaded in the CAE session.  Regions for BCs are either selected
+from the part bounding box (auto) or taken from pre-named sets (named).
+
 Only the analysis types with a deterministic builder are understood; anything
 else raises :class:`ModelError` instead of guessing.
 """
@@ -17,10 +22,10 @@ import simspec_spec
 __all__ = ["MODEL_PLAN_VERSION", "ModelError", "ModelPlan", "build_plan"]
 
 #: Bumped whenever the op vocabulary changes (executor must follow).
-MODEL_PLAN_VERSION = 1
+MODEL_PLAN_VERSION = 2
 
 #: Spec sections every scenario must provide.
-REQUIRED_SECTIONS = ("specimen", "material", "mesh", "step", "boundary",
+REQUIRED_SECTIONS = ("geometry", "material", "mesh", "step", "boundary",
                      "output", "job")
 
 #: Geometry tolerance used when selecting faces/edges by bounding box.
@@ -41,10 +46,11 @@ _APPROXIMATIONS = {
         "Supports are approximated as bottom edge constraints "
         "(no support cylinders are built).",
     ),
-    "dogbone_stepped": (
-        "哑铃试样采用台阶式过渡（无圆弧过渡段），形状与 GB/T 1040 略有差别。",
-        "The dogbone uses stepped shoulders (no fillet), so the outline "
-        "differs slightly from GB/T 1040.",
+    "auto_regions": (
+        "边界/载荷区域按部件包围盒自动选择，请核对所选面/边；"
+        "也可把选择方式改为「使用已命名集合」。",
+        "Boundary/load regions are picked automatically from the part "
+        "bounding box; verify the selected faces/edges, or switch to named sets.",
     ),
 }
 
@@ -91,14 +97,10 @@ def build_plan(spec, schema, lang="zh"):
             raise ModelError("spec is missing section %r" % section_id)
 
     analysis = schema.analysis_type
-    if analysis == "tensile_uniaxial":
-        ops, warnings = _tensile_ops(spec)
-    elif analysis == "tensile_strip":
-        ops, warnings = _strip_ops(spec)
-    elif analysis == "compression_uniaxial":
+    if analysis in ("tensile_uniaxial", "tensile_strip"):
+        ops, warnings = _tension_ops(spec)
+    elif analysis in ("compression_uniaxial", "compression_block"):
         ops, warnings = _compression_ops(spec)
-    elif analysis == "compression_block":
-        ops, warnings = _block_compression_ops(spec)
     elif analysis == "three_point_bending":
         ops, warnings = _bending_ops(spec)
     else:
@@ -153,6 +155,56 @@ def _header_ops(model_name):
     return [{"op": "model", "name": model_name}]
 
 
+def _geometry_op(spec):
+    geometry = spec["geometry"]
+    source = geometry.get("source", "existing")
+    op = {
+        "op": "geometry",
+        "source": source,
+        "part": geometry.get("partName") or "Specimen",
+        "scale": float(geometry.get("scale", 1.0)),
+    }
+    if source == "existing":
+        op["model"] = geometry.get("sourceModel") or "Model-1"
+    elif source == "file":
+        op["file"] = geometry.get("geometryFile") or ""
+    else:
+        raise ModelError("unsupported geometry source %r" % source)
+    return op
+
+
+def _assembly_op(spec):
+    geometry = spec["geometry"]
+    return {
+        "op": "assembly",
+        "instance": geometry.get("instanceName") or "Specimen-1",
+        "part": geometry.get("partName") or "Specimen",
+    }
+
+
+def _region_ops(spec):
+    """Region definitions for bottom/top (tension & compression)."""
+    geometry = spec["geometry"]
+    if geometry.get("selectionMode", "auto") == "named":
+        return [
+            {"op": "region", "name": "Bottom", "mode": "named",
+             "setName": geometry.get("bottomSet") or "Bottom"},
+            {"op": "region", "name": "Top", "mode": "named",
+             "setName": geometry.get("topSet") or "Top"},
+        ]
+    return [
+        {"op": "region", "name": "Bottom", "mode": "auto",
+         "selector": {"kind": "face_extreme", "axis": "z", "side": "min"}},
+        {"op": "region", "name": "Top", "mode": "auto",
+         "selector": {"kind": "face_extreme", "axis": "z", "side": "max"}},
+    ]
+
+
+def _note_auto_regions(spec, warnings):
+    if spec["geometry"].get("selectionMode", "auto") == "auto":
+        warnings.append(_approx("auto_regions"))
+
+
 def _material_op(spec, warnings):
     material = spec["material"]
     model = material.get("model", "linear_elastic")
@@ -182,10 +234,6 @@ def _material_op(spec, warnings):
 
 def _section_op(material_name):
     return {"op": "section", "name": "Section-1", "material": material_name}
-
-
-def _assembly_op(instance="Specimen-1", part="Specimen"):
-    return {"op": "assembly", "instance": instance, "part": part}
 
 
 def _step_op(spec):
@@ -233,150 +281,27 @@ def _job_op(spec):
     }
 
 
-def _face_set(name, z_min=None, z_max=None, x_min=None, x_max=None,
-              y_min=None, y_max=None):
-    """Select faces whose bounding box matches; ``None`` bounds are open."""
-    return {
-        "op": "part_set",
-        "name": name,
-        "kind": "faces",
-        "bbox": {"zMin": z_min, "zMax": z_max, "xMin": x_min, "xMax": x_max,
-                 "yMin": y_min, "yMax": y_max},
-    }
+def _bottom_bc(spec):
+    bottom = spec["boundary"].get("bottomCondition", "encastre")
+    kind = "encastre" if bottom == "encastre" else "u3_zero"
+    return {"op": "bc", "name": "BC-Bottom", "step": "Initial",
+            "region": "Bottom", "type": kind}
 
 
-def _edge_set(name, x, z_min=None, z_max=None, width=None):
-    """Select the bottom (or top) edges running along Y at a given X."""
-    return {
-        "op": "part_set",
-        "name": name,
-        "kind": "edges",
-        "bbox": {"xMin": x - _GEOM_EPS, "xMax": x + _GEOM_EPS,
-                 "zMin": z_min, "zMax": z_max,
-                 "yMin": None if width is None else -width,
-                 "yMax": None if width is None else width},
-    }
-
-
-def _tensile_ops(spec):
-    specimen = spec["specimen"]
+def _tension_ops(spec):
     warnings = []
-    form = specimen.get("form", "dogbone")
-    length = float(specimen["length"])
-    width = float(specimen["width"])
-    thickness = float(specimen["thickness"])
-
-    if form == "dogbone":
-        gauge_length = float(specimen["gaugeLength"])
-        gauge_width = float(specimen["gaugeWidth"])
-        geometry = {"kind": "dogbone", "length": length, "width": width,
-                    "thickness": thickness, "gaugeLength": gauge_length,
-                    "gaugeWidth": gauge_width}
-        warnings.append(_approx("dogbone_stepped"))
-    else:
-        gauge_width = width
-        geometry = {"kind": "box", "length": length, "width": width,
-                    "thickness": thickness, "gaugeWidth": width}
-
+    _note_auto_regions(spec, warnings)
     ops = _header_ops(spec["job"].get("name") or "SimSpec-Model")
-    ops.append({"op": "part", "name": "Specimen", "geometry": geometry})
-    ops.append(_face_set("Bottom", z_min=0.0, z_max=_GEOM_EPS,
-                         y_min=-width, y_max=width))
-    ops.append(_face_set("Top", z_min=thickness - _GEOM_EPS, z_max=thickness,
-                         y_min=-width, y_max=width))
+    ops.append(_geometry_op(spec))
     ops.append(_material_op(spec, warnings))
     ops.append(_section_op(spec["material"].get("name") or "Material-1"))
-    ops.append(_assembly_op())
+    ops.append(_assembly_op(spec))
+    ops.extend(_region_ops(spec))
     ops.append(_step_op(spec))
-
-    bottom = spec["boundary"].get("bottomCondition", "encastre")
-    if bottom == "encastre":
-        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
-                    "region": "Bottom", "type": "encastre"})
-    else:
-        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
-                    "region": "Bottom", "type": "u3_zero"})
-
+    ops.append(_bottom_bc(spec))
     ops.append({"op": "bc", "name": "BC-Top", "step": "Step-1",
                 "region": "Top", "type": "displacement",
                 "u3": float(spec["boundary"]["topDisplacement"])})
-    ops.append(_mesh_op(spec))
-    ops.append(_output_op(spec))
-    ops.append(_job_op(spec))
-    return ops, warnings
-
-
-def _strip_ops(spec):
-    """Flat strip: the tensile flow without the dogbone branch."""
-    specimen = spec["specimen"]
-    length = float(specimen["length"])
-    width = float(specimen["width"])
-    thickness = float(specimen["thickness"])
-    warnings = []
-
-    geometry = {"kind": "box", "length": length, "width": width,
-                "thickness": thickness, "gaugeWidth": width}
-    ops = _header_ops(spec["job"].get("name") or "SimSpec-Model")
-    ops.append({"op": "part", "name": "Specimen", "geometry": geometry})
-    ops.append(_face_set("Bottom", z_min=0.0, z_max=_GEOM_EPS,
-                         y_min=-width, y_max=width))
-    ops.append(_face_set("Top", z_min=thickness - _GEOM_EPS, z_max=thickness,
-                         y_min=-width, y_max=width))
-    ops.append(_material_op(spec, warnings))
-    ops.append(_section_op(spec["material"].get("name") or "Material-1"))
-    ops.append(_assembly_op())
-    ops.append(_step_op(spec))
-
-    bottom = spec["boundary"].get("bottomCondition", "encastre")
-    if bottom == "encastre":
-        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
-                    "region": "Bottom", "type": "encastre"})
-    else:
-        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
-                    "region": "Bottom", "type": "u3_zero"})
-
-    ops.append({"op": "bc", "name": "BC-Top", "step": "Step-1",
-                "region": "Top", "type": "displacement",
-                "u3": float(spec["boundary"]["topDisplacement"])})
-    ops.append(_mesh_op(spec))
-    ops.append(_output_op(spec))
-    ops.append(_job_op(spec))
-    return ops, warnings
-
-
-def _block_compression_ops(spec):
-    """Rectangular block compressed between platens (no platen bodies)."""
-    specimen = spec["specimen"]
-    length = float(specimen["length"])
-    width = float(specimen["width"])
-    height = float(specimen["height"])
-    warnings = []
-    if float(specimen.get("platenFriction") or 0.0) > 0.0:
-        warnings.append(_approx("platen_friction"))
-
-    geometry = {"kind": "box", "length": length, "width": width,
-                "thickness": height}
-    ops = _header_ops(spec["job"].get("name") or "SimSpec-Model")
-    ops.append({"op": "part", "name": "Specimen", "geometry": geometry})
-    ops.append(_face_set("Bottom", z_min=0.0, z_max=_GEOM_EPS,
-                         y_min=-width, y_max=width))
-    ops.append(_face_set("Top", z_min=height - _GEOM_EPS, z_max=height,
-                         y_min=-width, y_max=width))
-    ops.append(_material_op(spec, warnings))
-    ops.append(_section_op(spec["material"].get("name") or "Material-1"))
-    ops.append(_assembly_op())
-    ops.append(_step_op(spec))
-
-    bottom = spec["boundary"].get("bottomCondition", "encastre")
-    if bottom == "encastre":
-        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
-                    "region": "Bottom", "type": "encastre"})
-    else:
-        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
-                    "region": "Bottom", "type": "u3_zero"})
-    ops.append({"op": "bc", "name": "BC-Top", "step": "Step-1",
-                "region": "Top", "type": "displacement",
-                "u3": -float(spec["boundary"]["topDisplacement"])})
     ops.append(_mesh_op(spec))
     ops.append(_output_op(spec))
     ops.append(_job_op(spec))
@@ -384,30 +309,18 @@ def _block_compression_ops(spec):
 
 
 def _compression_ops(spec):
-    specimen = spec["specimen"]
-    diameter = float(specimen["diameter"])
-    height = float(specimen["height"])
     warnings = []
-    if float(specimen.get("platenFriction") or 0.0) > 0.0:
+    _note_auto_regions(spec, warnings)
+    if float(spec["boundary"].get("platenFriction") or 0.0) > 0.0:
         warnings.append(_approx("platen_friction"))
-
-    geometry = {"kind": "cylinder", "diameter": diameter, "height": height}
     ops = _header_ops(spec["job"].get("name") or "SimSpec-Model")
-    ops.append({"op": "part", "name": "Specimen", "geometry": geometry})
-    ops.append(_face_set("Bottom", z_min=0.0, z_max=_GEOM_EPS))
-    ops.append(_face_set("Top", z_min=height - _GEOM_EPS, z_max=height))
+    ops.append(_geometry_op(spec))
     ops.append(_material_op(spec, warnings))
     ops.append(_section_op(spec["material"].get("name") or "Material-1"))
-    ops.append(_assembly_op())
+    ops.append(_assembly_op(spec))
+    ops.extend(_region_ops(spec))
     ops.append(_step_op(spec))
-
-    bottom = spec["boundary"].get("bottomCondition", "encastre")
-    if bottom == "encastre":
-        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
-                    "region": "Bottom", "type": "encastre"})
-    else:
-        ops.append({"op": "bc", "name": "BC-Bottom", "step": "Initial",
-                    "region": "Bottom", "type": "u3_zero"})
+    ops.append(_bottom_bc(spec))
     ops.append({"op": "bc", "name": "BC-Top", "step": "Step-1",
                 "region": "Top", "type": "displacement",
                 "u3": -float(spec["boundary"]["topDisplacement"])})
@@ -417,50 +330,59 @@ def _compression_ops(spec):
     return ops, warnings
 
 
+def _bending_region_ops(spec):
+    geometry = spec["geometry"]
+    if geometry.get("selectionMode", "auto") == "named":
+        return [
+            {"op": "region", "name": "Support-L", "mode": "named",
+             "setName": geometry.get("supportLeftSet") or "Support-L"},
+            {"op": "region", "name": "Support-R", "mode": "named",
+             "setName": geometry.get("supportRightSet") or "Support-R"},
+            {"op": "region", "name": "Punch", "mode": "named",
+             "setName": geometry.get("punchSet") or "Punch"},
+        ]
+    span = float(geometry["span"])
+    punch_radius = float(geometry["punchRadius"])
+    return [
+        {"op": "region", "name": "Support-L", "mode": "auto",
+         "selector": {"kind": "edge_at_x", "offset": -span / 2.0,
+                      "axis": "z", "side": "min"}},
+        {"op": "region", "name": "Support-R", "mode": "auto",
+         "selector": {"kind": "edge_at_x", "offset": span / 2.0,
+                      "axis": "z", "side": "min"}},
+        {"op": "region", "name": "Punch", "mode": "auto",
+         "selector": {"kind": "face_band_x", "centerOffset": 0.0,
+                      "halfWidth": punch_radius, "axis": "z", "side": "max"}},
+    ]
+
+
 def _bending_ops(spec):
-    specimen = spec["specimen"]
-    length = float(specimen["length"])
-    width = float(specimen["width"])
-    thickness = float(specimen["thickness"])
-    span = float(specimen["span"])
-    support_radius = float(specimen.get("supportRadius") or 5.0)
-    punch_radius = float(specimen.get("punchRadius") or 5.0)
-
+    geometry = spec["geometry"]
     warnings = [_approx("punch_strip"), _approx("support_edge")]
-
-    geometry = {"kind": "box", "length": length, "width": width,
-                "thickness": thickness}
-    planes = sorted({-span / 2.0, span / 2.0, -punch_radius, punch_radius})
-    planes = [round(value, 6) for value in planes
-              if abs(value) < length / 2.0 - _GEOM_EPS]
+    _note_auto_regions(spec, warnings)
+    auto = geometry.get("selectionMode", "auto") == "auto"
 
     ops = _header_ops(spec["job"].get("name") or "SimSpec-Model")
-    ops.append({"op": "part", "name": "Specimen", "geometry": geometry})
-    if planes:
-        ops.append({"op": "partition", "axis": "x", "planes": planes})
-    ops.append(_edge_set("Support-L", -span / 2.0, z_min=0.0, z_max=_GEOM_EPS,
-                         width=width))
-    ops.append(_edge_set("Support-R", span / 2.0, z_min=0.0, z_max=_GEOM_EPS,
-                         width=width))
-    ops.append(_face_set("Punch", z_min=thickness - _GEOM_EPS, z_max=thickness,
-                         x_min=-punch_radius - _GEOM_EPS,
-                         x_max=punch_radius + _GEOM_EPS,
-                         y_min=-width, y_max=width))
+    ops.append(_geometry_op(spec))
+    if auto:
+        span = float(geometry["span"])
+        punch_radius = float(geometry["punchRadius"])
+        planes = sorted({-span / 2.0, span / 2.0,
+                         -punch_radius, punch_radius})
+        ops.append({"op": "partition", "axis": "x",
+                    "planesFromCenter": [round(value, 6) for value in planes]})
     ops.append(_material_op(spec, warnings))
     ops.append(_section_op(spec["material"].get("name") or "Material-1"))
-    ops.append(_assembly_op())
+    ops.append(_assembly_op(spec))
+    ops.extend(_bending_region_ops(spec))
     ops.append(_step_op(spec))
 
     fixed = spec["boundary"].get("supportType", "rollers") == "fixed"
     for side in ("L", "R"):
-        if fixed:
-            ops.append({"op": "bc", "name": "BC-Support-%s" % side,
-                        "step": "Initial", "region": "Support-%s" % side,
-                        "type": "encastre"})
-        else:
-            ops.append({"op": "bc", "name": "BC-Support-%s" % side,
-                        "step": "Initial", "region": "Support-%s" % side,
-                        "type": "u3_zero"})
+        kind = "encastre" if fixed else "u3_zero"
+        ops.append({"op": "bc", "name": "BC-Support-%s" % side,
+                    "step": "Initial", "region": "Support-%s" % side,
+                    "type": kind})
     ops.append({"op": "bc", "name": "BC-Punch", "step": "Step-1",
                 "region": "Punch", "type": "displacement",
                 "u3": -float(spec["boundary"]["punchDisplacement"])})
