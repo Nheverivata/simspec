@@ -60,7 +60,7 @@ Copy-Item -LiteralPath (Join-Path $root 'tools\uninstall.ps1')    -Destination $
 Copy-Item -LiteralPath (Join-Path $root 'tools\set_data_root.ps1') -Destination $stage -Force
 
 # 3) documents and examples
-foreach ($name in @('README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE')) {
+foreach ($name in @('README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE')) {
     $path = Join-Path $root $name
     if (Test-Path $path) { Copy-Item -LiteralPath $path -Destination $stage -Force }
 }

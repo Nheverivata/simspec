@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning is [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- GitHub main `README.md` is now English; the Chinese version lives in
+  `README.zh-CN.md` and is mirrored to a live desktop link for reference.
+- `README.en.md` removed (renamed to `README.md`); package includes both READMEs.
+- README corrected: scenarios are opened from their own menu entries, not from a
+  scenario dropdown (removed in v0.12.0).
+
 ## [0.12.1] - 2026-12-15
 
 ### Fixed

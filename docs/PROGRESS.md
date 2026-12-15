@@ -7,6 +7,11 @@
 
 阶段：**v0.12.1 用户真机验收通过**。
 
+- README 语言调整（2026-12-15 17:20）：GitHub 主 `README.md` 改为英文（原
+  `README.en.md`）；中文参考版保留为仓库根目录 `README.zh-CN.md`。
+- 桌面参考副本 `D:\Desktop\SimSpec-README-中文版.md` 由 `tools\sync_desktop_readme.ps1`
+  生成；本仓库已装 `.git/hooks/post-commit` 钩子，每次提交后自动重新同步桌面副本。
+  后续改中文 README 只改 `README.zh-CN.md`，英文版同步维护。
 - 2026-12-15 16:55 用户验收：菜单折叠、`New simulation spec: 单轴拉伸` 对话框、
   Scaffold 条目、`Search catalog…` 均正常，不再崩溃。
 - GitHub 仓库 About 描述已改为英文版（323 字符，取自 `docs/市场文案.md` 的 English blurb）。
